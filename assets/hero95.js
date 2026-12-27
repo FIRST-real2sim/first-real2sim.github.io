@@ -1,0 +1,349 @@
+/* Title area (ScanNet++ 95d525fbfd): the page scroll plays pre-rendered frames of our pipeline, and the page draws what belongs on top of them.
+   Frames: assets/hero95d/f/<g>.webp, 1600 x 900 (f960/: 960 x 540 for narrow screens), rendered offline (meshes with nvdiffrast, the final scene in Isaac Sim).
+   window.__hero95d: per frame the camera (R row-major world->camera in OpenCV axes, t, fx, fy), the SAM 3 photo cards, the object cards
+   and the Structure Graph (nodes at their centroids, hold edges with the relation); the page projects them with the camera of the frame.
+   Order: our render -> the reconstructed mesh, zooming out -> SAM 3 masks projected (semantic mesh) -> Structure Graph -> completed objects
+   placed -> context-aware optimization (gravity before and after it) -> appearance filled in while zooming back in -> real photo | our render -> pulling back to the whole house (the 95d view of the slide show)
+   -> the ten scenes as a slide show (the 95d slide sits exactly where the last frame shows the house). */
+(function () {
+  "use strict";
+  var box = document.querySelector("[data-hero95]"), D = window.__hero95d;
+  if (!box || !D) return;
+  var pin = box.querySelector("[data-pin]"), cv = box.querySelector("[data-frame]"), ctx = cv.getContext("2d");
+  var ov = box.querySelector("[data-ov]"), octx = ov.getContext("2d"), fly = box.querySelector("[data-fly]");
+  var ours = box.querySelector("[data-ours]"), photo = box.querySelector("[data-photo]"), title = box.querySelector("[data-title]"), cue = box.querySelector("[data-cue]");
+  var split = box.querySelector("[data-split]"), knob = box.querySelector("[data-knob]");
+  var inst = box.querySelector("[data-inst]"), splitR = box.querySelector("[data-split-r]"), endCap = box.querySelector("[data-end-cap]");
+  var viewBtns = Array.prototype.slice.call(box.querySelectorAll("[data-view]")), instOn = false;
+  var stage = box.querySelector("[data-slides]"), clock = box.querySelector("[data-clock]");
+  var beats = Array.prototype.slice.call(box.querySelectorAll(".beat"));
+  var W = D.W, H = D.H, NG = D.cams.length, SH = {};
+  D.shots.forEach(function (s) { SH[s.name] = s; });
+
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function sm(x) { x = clamp01(x); return x * x * (3 - 2 * x); }
+  function seg(p, a, b) { return clamp01((p - a) / (b - a)); }
+
+  // ---------- scroll -> frame ----------
+  // progress p runs from 0 to TOT over the scroll of the title area (one unit = 800 % of the screen height)
+  var P_OP = 0.64, P_FI = 0.98;                          // context-aware optimization: from P_OP to P_FI
+  var P_OUT0 = 0.06, P_IN = 0.10, P_END = 1.18, P_CMP = 1.21, P_WIPE = 1.322, P_PB = 1.34, P_SL = 1.44, TOT = 1.54;
+  var SEGS = [["out", 0.10, 0.22], ["sem", 0.22, 0.36], ["sg", 0.36, 0.48], ["gen", 0.48, P_OP], ["opt", P_OP, P_FI], ["fill", P_FI, P_END], ["end", P_PB, P_SL]];
+  function optFrame(u) {                                 // frame inside the opt shot: each phase plays its frames, in between the last one holds
+    var f = 0;
+    D.opt.ph.forEach(function (h) { if (u >= h[0]) f = h[2] + (h[3] - h[2]) * seg(u, h[0], h[1]); });
+    return f;
+  }
+  function frameAt(p) {
+    if (p <= SEGS[0][1]) return 0;
+    if (p >= P_END && p < P_PB) return SH.fill.g1 - 1;    // back at V: real photo | our render
+    for (var i = 0; i < SEGS.length; i++) {
+      var s = SH[SEGS[i][0]];
+      if (SEGS[i][0] === "opt" && p < SEGS[i][2]) return s.g0 + optFrame(seg(p, SEGS[i][1], SEGS[i][2]));
+      if (p < SEGS[i][2]) return s.g0 + (s.g1 - 1 - s.g0) * seg(p, SEGS[i][1], SEGS[i][2]);
+    }
+    return NG - 1;
+  }
+
+  // ---------- frames: every 16th (and the last) at once; the rest only once the page scrolls, around the frame on screen, ahead first ----------
+  var SMALL = !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);   // narrow screens: the 960 x 540 frames (f960)
+  var FDIR = "assets/hero95d/" + (SMALL ? "f960/" : "f/");
+  var imgs = new Array(NG), ok = new Uint8Array(NG), coarse = [];
+  for (var c0 = 0; c0 < NG; c0 += 16) coarse.push(c0);
+  coarse.push(NG - 1);
+  var AHEAD = 48, BEHIND = 12, started = false, fDir = 1, prevF = 0, inflight = 0;
+  function fileOf(g) {                                   // the opt shot has its own files (o000 ...), the numbers of the others skip it
+    var o = D.opt, i = g - o.g0;
+    return i < 0 ? ("00" + g).slice(-3) : i < o.n ? "o" + ("00" + i).slice(-3) : ("00" + (g - o.n)).slice(-3);
+  }
+  function nextFrame() {
+    while (coarse.length) { var c = coarse.shift(); if (!imgs[c]) return c; }
+    if (!started) return -1;
+    var g0 = Math.round(curF);
+    for (var d = 0; d <= AHEAD; d++) {
+      var f = g0 + fDir * d;
+      if (f >= 0 && f < NG && !imgs[f]) return f;
+      var b = g0 - fDir * d;
+      if (d <= BEHIND && b >= 0 && b < NG && !imgs[b]) return b;
+    }
+    return -1;
+  }
+  function pump() {
+    while (inflight < 6) {
+      var g = nextFrame();
+      if (g < 0) return;
+      (function (g) {
+        var im = new Image();
+        imgs[g] = im; inflight++;
+        im.onload = function () { ok[g] = 1; inflight--; if (Math.abs(g - curF) < 20) dirty = true; ask(); pump(); };
+        im.onerror = function () { inflight--; pump(); };
+        im.src = FDIR + fileOf(g) + ".webp";
+      })(g);
+    }
+  }
+  function nearestLoaded(g) {
+    g = Math.round(g);
+    for (var d = 0; d < NG; d++) { if (g - d >= 0 && ok[g - d]) return g - d; if (g + d < NG && ok[g + d]) return g + d; }
+    return -1;
+  }
+
+  // ---------- geometry: cover mapping and projection with the camera of a frame ----------
+  var cw = 1, ch = 1, dpr = 1, sc = 1, ox = 0, oy = 0;
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2); cw = pin.clientWidth; ch = pin.clientHeight;
+    sc = Math.max(cw / W, ch / H); ox = (cw - W * sc) / 2; oy = (ch - H * sc) / 2;
+    var EB = D.end_box;                                  // the slide box = where the last frame shows the house
+    stage.style.left = (ox + (W - EB[0]) / 2 * sc) + "px"; stage.style.top = (oy + (H - EB[1]) / 2 * sc) + "px";
+    stage.style.width = (EB[0] * sc) + "px"; stage.style.height = (EB[1] * sc) + "px";
+    [cv, ov].forEach(function (c) { var w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } });
+    dirty = true;
+  }
+  function project(g, p) {                             // world point -> CSS pixels on the screen (null behind the camera)
+    var c = D.cams[Math.max(0, Math.min(NG - 1, Math.round(g)))];
+    var x = c[0] * p[0] + c[1] * p[1] + c[2] * p[2] + c[9], y = c[3] * p[0] + c[4] * p[1] + c[5] * p[2] + c[10], z = c[6] * p[0] + c[7] * p[1] + c[8] * p[2] + c[11];
+    if (z < 0.08) return null;
+    return [ox + (c[12] * x / z + W / 2) * sc, oy + (c[13] * y / z + H / 2) * sc];
+  }
+
+  // ---------- flying cards: SAM 3 photos (sem), completed objects (gen) ----------
+  function mkCard(src, cls, label) {
+    var el = document.createElement("div");
+    el.className = "fcard " + cls;
+    var im = document.createElement("img"); im.src = src; im.alt = ""; im.decoding = "async"; im.loading = "lazy";
+    el.appendChild(im);
+    if (label) { var s = document.createElement("span"); s.textContent = label; el.appendChild(s); }
+    fly.appendChild(el);
+    return el;
+  }
+  var cards = D.cards.map(function (c) { return { d: c, el: mkCard("assets/hero95d/cards/" + c.photo.replace(/\.JPG$/i, "") + ".webp", "photo") }; });
+  var thumbs = D.thumbs.map(function (t) { return { d: t, el: mkCard("assets/hero95d/thumbs/" + t.name + ".webp", "obj", t.label) }; });
+  function slot(list, i, side, wcard, hcard) {         // place in the side column (left or right), spread over the height
+    var mine = list.filter(function (x) { return x.d.side === side; }), j = mine.indexOf(list[i]), n = mine.length;
+    var top = 64, bottom = ch - 90, step = n > 1 ? (bottom - top - hcard) / (n - 1) : 0;
+    var x = side === "left" ? 14 : cw - 14 - wcard;
+    return [x, top + j * Math.min(step, hcard + 10) + (n > 1 && step < hcard + 10 ? 0 : (bottom - top - n * (hcard + 10)) / 2 * 0)];
+  }
+  function placeCards(list, g, shot, wcard, hcard, target) {
+    var s = SH[shot], show0 = s.g0 - 10;
+    list.forEach(function (c, i) {
+      var d = c.d, el = c.el;
+      if (g < show0 || g >= d.g_hit) { el.style.opacity = 0; el.style.visibility = "hidden"; return; }
+      var xy = slot(list, i, d.side, wcard, hcard), slide = sm((g - show0) / 8), dx = (1 - slide) * (d.side === "left" ? -wcard - 30 : wcard + 30);
+      var x = xy[0] + dx, y = xy[1], k = 1, a = slide;
+      if (g > d.g_in) {
+        var u = sm((g - d.g_in) / (d.g_hit - d.g_in)), tg = target(d, g) || [cw / 2, ch / 2];
+        x = x + (tg[0] - wcard / 2 - x) * u; y = y + (tg[1] - hcard / 2 - y) * u; k = 1 - 0.7 * u; a = 1 - u * u;
+      }
+      el.style.visibility = "visible"; el.style.opacity = a.toFixed(3);
+      el.style.width = wcard + "px"; el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) scale(" + k.toFixed(3) + ")";
+    });
+  }
+
+  // ---------- Structure Graph over the semantic mesh ----------
+  var nodeById = {};
+  D.sg.nodes.forEach(function (n) { nodeById[n.id] = n; });
+  function rgb(c, a) { return "rgba(" + Math.round(c[0] * 255) + "," + Math.round(c[1] * 255) + "," + Math.round(c[2] * 255) + "," + a + ")"; }
+  function pill(x, y, text, size, bg, fg, a) {
+    octx.font = "600 " + size + "px Inter, system-ui, sans-serif";
+    var w = octx.measureText(text).width + 10, h = size + 6;
+    octx.globalAlpha = a; octx.fillStyle = bg; octx.beginPath();
+    if (octx.roundRect) octx.roundRect(x, y - h / 2, w, h, h / 2); else octx.rect(x, y - h / 2, w, h);
+    octx.fill(); octx.fillStyle = fg; octx.textBaseline = "middle"; octx.fillText(text, x + 5, y + 0.5); octx.globalAlpha = 1;
+  }
+  function drawSG(g) {
+    var s = SH.sg, a = sm((g - s.g0 + 2) / 8) * (1 - sm((g - (s.g1 - 8)) / 8));
+    if (a <= 0.001) return;
+    var pos = {};
+    D.sg.nodes.forEach(function (n) { pos[n.id] = project(g, n.p); });
+    var grow = sm((g - s.g0) / 14);
+    octx.lineWidth = 1.6; octx.strokeStyle = "rgba(24,34,44," + (0.85 * a) + ")";
+    D.sg.edges.forEach(function (e) {
+      var p = pos[e.a], q = pos[e.b];
+      if (!p || !q) return;
+      octx.beginPath(); octx.moveTo(p[0], p[1]); octx.lineTo(p[0] + (q[0] - p[0]) * grow, p[1] + (q[1] - p[1]) * grow); octx.stroke();
+    });
+    D.sg.edges.forEach(function (e) {                   // relation on the edge (only where the child carries a name, to keep it readable)
+      var p = pos[e.a], q = pos[e.b], n = nodeById[e.a];
+      if (!p || !q || !n.big || n.kind !== "object") return;
+      octx.font = "500 10.5px Inter, system-ui, sans-serif";
+      var t = e.rel, w = octx.measureText(t).width + 8;
+      pill((p[0] + q[0]) / 2 - w / 2, (p[1] + q[1]) / 2, t, 10.5, "rgba(255,255,255,0.86)", "#3b4a53", a * sm((g - s.g0 - 8) / 8));
+    });
+    D.sg.nodes.forEach(function (n) {
+      var p = pos[n.id];
+      if (!p) return;
+      var r = n.big ? 7 : 4.5;
+      octx.globalAlpha = a; octx.beginPath(); octx.arc(p[0], p[1], r, 0, 6.2832);
+      octx.fillStyle = rgb(n.c, 1); octx.fill(); octx.lineWidth = 1.6; octx.strokeStyle = "#1b2a33"; octx.stroke(); octx.globalAlpha = 1;
+    });
+    D.sg.nodes.forEach(function (n) {
+      var p = pos[n.id];
+      if (!p || !n.big || n.kind === "wall") return;
+      pill(p[0] + 10, p[1], n.name, 12, "rgba(255,255,255,0.94)", "#152731", a);
+    });
+  }
+
+  // ---------- end: real photo | our render, the divider can be dragged ----------
+  var userX = null;
+  (function () {
+    var on = false;
+    function to(e) { var r = pin.getBoundingClientRect(); userX = Math.min(0.97, Math.max(0.03, (e.clientX - r.left) / r.width)); dirty = true; ask(); }
+    knob.addEventListener("pointerdown", function (e) { on = true; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
+    knob.addEventListener("pointermove", function (e) { if (on) to(e); });
+    knob.addEventListener("pointerup", function () { on = false; }); knob.addEventListener("pointercancel", function () { on = false; });
+  })();
+
+  // ---------- end: right side of the divider shows our Isaac Sim render or the instances (pastel color per object and background plane) ----------
+  viewBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      instOn = b.getAttribute("data-view") === "inst";
+      viewBtns.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      splitR.textContent = instOn ? "Ours · instances" : "Ours · Isaac Sim render";
+      endCap.textContent = instOn ? "Real photo on the left, every object and background plane of our reconstruction in its own color on the right."
+                                  : "Real photo on the left, our reconstruction rendered in Isaac Sim on the right.";
+      dirty = true; ask();
+    });
+  });
+
+  // ---------- slide show of the ten scenes (current one large in the middle, neighbours small and faint at the sides) ----------
+  var slides = Array.prototype.slice.call(stage.querySelectorAll(".hero-slide")), NS = slides.length, slCur = 0, slOn = false, slTimer = null, slVisible = true;
+  var slState = box.querySelector("[data-slides-state]"), slName = box.querySelector("[data-hero-name]"), dotBox = box.querySelector("[data-hero-dots]"), dots = [];
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function slLayout() {
+    slides.forEach(function (s, i) {
+      var d = ((i - slCur) % NS + NS) % NS;
+      if (d > NS / 2) d -= NS;                             // shortest way round the circle
+      s.setAttribute("data-pos", !slOn ? (d === 0 ? 0 : "far") : Math.abs(d) <= 2 ? d : "far");
+      s.setAttribute("aria-hidden", d === 0 && slOn ? "false" : "true");
+    });
+    dots.forEach(function (b, i) { b.classList.toggle("is-active", i === slCur); });
+    slName.textContent = slides[slCur].getAttribute("data-name");
+    slState.textContent = slides[slCur].getAttribute("data-state");   // every slide (95d included: the end shot runs the simulation to 10 s) shows the scene after 10 s of simulation
+  }
+  function slRestart() {
+    if (slTimer) clearInterval(slTimer);
+    slTimer = still || !slOn ? null : setInterval(function () { if (slVisible && !document.hidden) { slCur = (slCur + 1) % NS; slLayout(); } }, 4200);
+  }
+  function slGo(i) { slCur = ((i % NS) + NS) % NS; slLayout(); slRestart(); }
+  function slSet(on) {                                   // entering: 95d stays where the frame was, the others come out from behind it; leaving: back to 95d at once
+    slOn = on;
+    box.classList.toggle("in-slides", on);
+    if (on) { slLayout(); slRestart(); return; }
+    slCur = 0;
+    stage.classList.add("no-anim"); slLayout(); void stage.offsetWidth; stage.classList.remove("no-anim");
+    slRestart();
+  }
+  slides.forEach(function (s, i) { s.addEventListener("click", function () { if (slOn && i !== slCur) slGo(i); }); });
+  slides.forEach(function (s, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-label", "Show " + s.getAttribute("data-name"));
+    b.addEventListener("click", function () { slGo(i); });
+    dotBox.appendChild(b); dots.push(b);
+  });
+  (function () {                                       // Rendering | Instance meshes (the mesh images are loaded when first asked for)
+    var tbs = Array.prototype.slice.call(box.querySelectorAll("[data-hero-toggle] button"));
+    tbs.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.classList.contains("is-active") ? "true" : "false");
+      b.addEventListener("click", function () {
+        var mesh = b.getAttribute("data-value") === "mesh";
+        if (mesh) Array.prototype.forEach.call(stage.querySelectorAll(".hero-mesh"), function (im) { if (!im.getAttribute("src")) im.setAttribute("src", im.getAttribute("data-src")); });
+        box.classList.toggle("is-mesh", mesh);
+        tbs.forEach(function (x) { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      });
+    });
+  })();
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { slVisible = es[es.length - 1].isIntersecting; }, { threshold: 0.2 }).observe(pin);
+  slLayout();
+
+  // ---------- one scroll position ----------
+  var P = 0, curF = 0, dirty = true, drawn = -1, queued = false;
+  function apply() {
+    var p = P, g = frameAt(p);
+    curF = g;
+    if (p > 0.002) started = true;                     // the first scroll starts loading the frames around the one on screen
+    if (Math.round(g) !== prevF) { fDir = Math.round(g) > prevF ? 1 : -1; prevF = Math.round(g); }
+    if (started) pump();
+    var t = 1 - sm(seg(p, 0, 0.05));
+    title.style.opacity = t; title.style.transform = "translateY(" + (-(1 - t) * 30) + "px)"; title.style.visibility = t <= 0.001 ? "hidden" : "";
+    cue.style.opacity = 1 - seg(p, 0, 0.03);
+    box.classList.toggle("at-top", p < 0.02);
+    beats.forEach(function (b) { b.classList.toggle("on", p >= +b.getAttribute("data-a") && p < +b.getAttribute("data-b")); });
+    var oi = Math.round(g) - D.opt.g0, ot = p >= P_OP && p < P_FI && oi >= 0 && oi < D.opt.n ? D.opt.t[oi] : null;   // simulation clock
+    clock.classList.toggle("on", ot !== null);
+    if (ot !== null) clock.textContent = "t = " + ot.toFixed(1) + " s";
+    // our render at both ends, the frames in between
+    var oa = p < P_IN ? 1 - sm(seg(p, P_OUT0, P_IN)) : sm(seg(p, P_END, P_END + 0.015)) * (1 - sm(seg(p, P_PB, P_PB + 0.004)));
+    ours.style.opacity = oa.toFixed(3);
+    // end: photo on the left of the divider
+    var inCmp = p >= P_CMP && p < P_PB, x = 0, wipe = 1 - sm(seg(p, P_WIPE, P_PB));   // before pulling back, the photo slides away to the left
+    if (inCmp) x = (userX !== null ? userX : 0.5 * sm(seg(p, P_CMP, P_CMP + 0.03))) * wipe;
+    else if (p < P_CMP) userX = null;
+    photo.style.opacity = inCmp && x > 0.002 ? 1 : 0;
+    inst.style.opacity = inCmp && instOn ? wipe.toFixed(3) : 0;
+    if ((p >= P_SL) !== slOn) slSet(p >= P_SL);
+    photo.style.clipPath = "inset(0 " + ((1 - x) * 100).toFixed(2) + "% 0 0)";
+    split.classList.toggle("on", inCmp && x > 0.02);
+    split.style.setProperty("--x", (x * 100).toFixed(2) + "%");
+    // frame
+    var gi = Math.round(g);
+    if (gi !== drawn || dirty) {
+      var n = nearestLoaded(gi);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (n >= 0) { ctx.drawImage(imgs[n], ox * dpr, oy * dpr, W * sc * dpr, H * sc * dpr); drawn = n === gi ? gi : -1; }
+      // overlay
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, cw, ch);
+      var sgOn = g >= SH.sg.g0 - 2 && g < SH.sg.g1;
+      ov.style.display = sgOn ? "" : "none";             // hidden outside the graph shot: a canvas that was only cleared can keep showing its last picture
+      if (sgOn) drawSG(g);
+      dirty = n !== gi;
+    }
+    var wc = Math.max(96, Math.min(200, cw * 0.13)), wt = Math.max(84, Math.min(150, cw * 0.1));
+    placeCards(cards, g, "sem", wc, wc * 2 / 3, function () { return [cw / 2, ch / 2]; });
+    placeCards(thumbs, g, "gen", wt, wt, function (d, gg) { return project(gg, d.center); });
+  }
+  function progress() { var r = box.getBoundingClientRect(); return TOT * clamp01(-r.top / Math.max(1, r.height - pin.clientHeight)); }
+  function update() { queued = false; P = progress(); apply(); if (dirty) ask(); }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+  window.addEventListener("scroll", ask, { passive: true });
+  window.addEventListener("resize", function () { layout(); ask(); });
+  layout(); pump(); update();
+
+  // ---------- Play: scroll by itself down to the slide show; any input from the reader stops it ----------
+  var play = box.querySelector("[data-play]"), playing = false, lastT = 0, P_STOP = P_SL + 0.004;
+  function speed(p) {                                   // progress per second: slower on the title, on the photo | render comparison and while pulling back
+    if (p < 0.06) return 0.036;
+    if (p >= P_OP && p < P_FI) return (P_FI - P_OP) / 13;   // 13 s, so that objects fall at real speed at first
+    if (p >= P_CMP + 0.03 && p < P_WIPE) return 0.02;
+    if (p >= P_PB && p < P_SL) return 0.04;
+    return 0.066;
+  }
+  function scrollToP(p) { var r = box.getBoundingClientRect(), y0 = window.scrollY + r.top; window.scrollTo({ top: y0 + p / TOT * Math.max(1, box.offsetHeight - pin.clientHeight), behavior: "instant" }); }
+  function setPlay(on) {
+    playing = on; lastT = 0;
+    play.setAttribute("aria-pressed", on ? "true" : "false");
+    play.textContent = on ? "❚❚ Pause" : (P >= P_STOP - 0.002 ? "↺ Replay" : "▶ Play");
+    if (on) requestAnimationFrame(tick);
+  }
+  var cur = 0;
+  function tick(now) {
+    if (!playing) return;
+    var p = progress();
+    if (!lastT) { lastT = now; cur = p; }
+    var dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    cur = Math.min(P_STOP, cur + speed(cur) * dt);
+    scrollToP(cur);
+    if (cur >= P_STOP) { P = cur; setPlay(false); return; }
+    requestAnimationFrame(tick);
+  }
+  play.addEventListener("click", function () {
+    if (playing) { setPlay(false); return; }
+    var p = progress();
+    if (p >= P_STOP - 0.002) scrollToP(0);              // replay from the top
+    setPlay(true);
+  });
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (ev) {
+    window.addEventListener(ev, function (e) { if (playing && !(ev === "mousedown" && play.contains(e.target))) setPlay(false); }, { passive: true });
+  });
+
+})();

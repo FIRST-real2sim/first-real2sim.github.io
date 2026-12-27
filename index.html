@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- not announced yet: remove this line when the page goes public -->
+<meta name="robots" content="noindex, nofollow">
+<title>FIRST: Faithful, Interactive, Realistic, Simulation-ready Twins</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="h95 at-top" id="top" data-hero95>
+  <div class="h95-pin" data-pin>
+    <canvas class="h95-frame" data-frame aria-label="Our reconstruction of ScanNet++ 95d525fbfd, built up step by step while the page scrolls"></canvas>
+    <img class="h95-still h95-ours" data-ours src="assets/hero95d/ours.webp" width="1600" height="900" alt="Our reconstruction of the living room, rendered in Isaac Sim">
+    <img class="h95-still h95-inst" data-inst src="assets/hero95d/instance.webp" width="1600" height="900" alt="Our reconstruction with every object and background plane in its own pastel color" loading="lazy">
+    <img class="h95-still h95-photo" data-photo src="assets/hero95d/photo.webp" width="1600" height="900" alt="The real photo taken from the same camera" loading="lazy">
+    <canvas class="h95-ov" data-ov aria-hidden="true"></canvas>
+    <div class="h95-fly" data-fly aria-hidden="true"></div>
+    <div class="h95-split" data-split aria-hidden="true"><span class="lab l">Real photo</span><span class="lab r" data-split-r>Ours · Isaac Sim render</span><span class="knob" data-knob></span></div>
+    <div class="h95-slides" data-slides aria-roledescription="carousel" aria-label="Our ten reconstructed scenes">
+      <div class="hero-slide" data-name="ScanNet++ 95d525fbfd" data-state="After 10 s of physics simulation"><img class="hero-render" src="assets/hero95d/slide_render.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 95d525fbfd"><img class="hero-mesh" data-src="assets/hero95d/slide_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 95d525fbfd" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="ScanNet++ 2a1b555966" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_2a1.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 2a1b555966"><img class="hero-mesh" data-src="assets/img/hero_2a1_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 2a1b555966" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="ScanNet++ 216b9e55e8" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_216.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 216b9e55e8"><img class="hero-mesh" data-src="assets/img/hero_216_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 216b9e55e8" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="ScanNet++ f2e6c43543" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_f2e.webp" alt="Cutaway view of the reconstructed scene ScanNet++ f2e6c43543"><img class="hero-mesh" data-src="assets/img/hero_f2e_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ f2e6c43543" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="ScanNet++ fb893ffaf3" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_fb8.webp" alt="Cutaway view of the reconstructed scene ScanNet++ fb893ffaf3"><img class="hero-mesh" data-src="assets/img/hero_fb8_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ fb893ffaf3" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="ScanNet++ 7357c3702a" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_735.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 7357c3702a"><img class="hero-mesh" data-src="assets/img/hero_735_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 7357c3702a" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="ScanNet++ 791a5c253d" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_791.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 791a5c253d"><img class="hero-mesh" data-src="assets/img/hero_791_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 791a5c253d" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="ScanNet++ 99eae0b1f8" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_99e.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 99eae0b1f8"><img class="hero-mesh" data-src="assets/img/hero_99e_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 99eae0b1f8" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="Seasoned Place 1" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_942_d01e01.webp" alt="Cutaway view of the reconstructed scene Seasoned Place 1"><img class="hero-mesh" data-src="assets/img/hero_942_d01e01_mesh.webp" alt="Instance meshes of the reconstructed scene Seasoned Place 1" aria-hidden="true"></div>
+      <div class="hero-slide" data-name="Seasoned Place 2" data-state="After 10 s of physics simulation"><img class="hero-render" loading="lazy" src="assets/img/hero_506_w04e01.webp" alt="Cutaway view of the reconstructed scene Seasoned Place 2"><img class="hero-mesh" data-src="assets/img/hero_506_w04e01_mesh.webp" alt="Instance meshes of the reconstructed scene Seasoned Place 2" aria-hidden="true"></div>
+    </div>
+    <p class="h95-state" data-slides-state aria-live="polite"></p>
+    <div class="hero-meta h95-meta" data-slides-meta>
+      <div class="seg hero-toggle" role="group" aria-label="Display" data-hero-toggle>
+        <button class="is-active" data-value="render">Rendering</button>
+        <button data-value="mesh">Instance meshes</button>
+      </div>
+      <span class="hero-name" data-hero-name></span>
+      <div class="hero-dots" data-hero-dots></div>
+    </div>
+    <div class="h95-title" data-title>
+    <h1>FIRST</h1>
+    <p class="subtitle"><b>F</b>aithful, <b>I</b>nteractive, <b>R</b>ealistic, <b>S</b>imulation-ready <b>T</b>wins</p>
+    <p class="authors">
+    <span><a href="https://gyeong-rak.github.io/" target="_blank" rel="noopener">Gyeongrak Choe</a><sup>1*</sup></span>
+    <span><a href="https://scholar.google.com/citations?user=GcEA69UAAAAJ&amp;hl=en" target="_blank" rel="noopener">Yeonsoo Park</a><sup>1*</sup></span>
+    <span><a href="https://jeonghwaheo.github.io/" target="_blank" rel="noopener">Jeonghwa Heo</a><sup>1</sup></span>
+    <span><a href="https://tentothepowerof3.github.io/" target="_blank" rel="noopener">Jonguk Cheon</a><sup>1</sup></span>
+    <span><a href="https://scholar.google.com/citations?user=TLQUwIMAAAAJ&amp;hl=en" target="_blank" rel="noopener">H. Jin Kim</a><sup>1</sup></span>
+    <span><a href="https://scholar.google.com/citations?user=7pvJoZoAAAAJ&amp;hl=en" target="_blank" rel="noopener">Youngseok Jang</a><sup>2†</sup></span>
+    </p>
+    <p class="affils"><span><sup>1</sup>Seoul National University</span><span><sup>2</sup>Korea Advanced Institute of Science &amp; Technology</span></p>
+    <p class="notes"><sup>*</sup>Equal contribution &nbsp;·&nbsp; <sup>†</sup>Project lead and corresponding author</p>
+    <!-- links: once the arXiv ID is out, Paper (PDF) -> https://arxiv.org/pdf/<ID> and arXiv -> https://arxiv.org/abs/<ID> (no version suffix, so the latest version opens); drop is-pending and aria-disabled. Code -> the repository once it is public. -->
+    <p class="links">
+    <a class="link-btn is-pending" href="#" data-link="paper" aria-disabled="true">Paper (PDF)</a>
+    <a class="link-btn is-pending" href="#" data-link="arxiv" aria-disabled="true">arXiv</a>
+    <a class="link-btn is-pending" href="#" data-link="code" aria-disabled="true">Code (coming soon)</a>
+    </p>
+    </div>
+    <div class="h95-ctl"><a class="h95-skip" href="#overview" data-skip>Skip intro ↓</a><button type="button" class="h95-play" data-play aria-pressed="false">▶ Play</button></div>
+    <span class="h95-clock" data-clock aria-hidden="true"></span>
+    <div class="h95-cue" data-cue>Scroll to see how FIRST builds this room<span aria-hidden="true"></span></div>
+    <p class="beat" data-a="0.075" data-b="0.215">We first reconstruct the room as a single mesh from casually captured photos.</p>
+    <p class="beat" data-a="0.225" data-b="0.355">SAM&nbsp;3 masks from the photos are projected onto the mesh, which becomes a semantic mesh.</p>
+    <p class="beat" data-a="0.365" data-b="0.475">A Structure Graph records what holds each object and how.</p>
+    <p class="beat" data-a="0.485" data-b="0.635">Every object is completed as a whole mesh by a generative prior (SAM&nbsp;3D).</p>
+    <p class="beat" data-a="0.640" data-b="0.682">Generated independently, objects penetrate each other (red) or float in the air.</p>
+    <p class="beat" data-a="0.684" data-b="0.792">With gravity on, objects tip over and slide.</p>
+    <p class="beat" data-a="0.807" data-b="0.896">Context-aware optimization refines pose and shape, supporting objects first.</p>
+    <p class="beat" data-a="0.900" data-b="0.977">With gravity on again, the room stays in place.</p>
+    <p class="beat" data-a="0.985" data-b="1.175">Mesh-anchored Gaussians give every surface a realistic appearance, even the unseen back sides.</p>
+    <div class="beat beat-end" data-a="1.215" data-b="1.325">
+      <div class="h95-view" role="group" aria-label="Right side of the divider"><button type="button" data-view="render" aria-pressed="true">Isaac Sim render</button><button type="button" data-view="inst" aria-pressed="false">Instances</button></div>
+      <p data-end-cap>Real photo on the left, our reconstruction rendered in Isaac Sim on the right.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections" data-toc>
+  <a class="toc-top" href="#top" aria-label="Back to the top">↑ Top</a>
+  <a href="#overview">Overview</a>
+  <a href="#method">Method</a>
+  <a href="#results">Results</a>
+  <a href="#compare">Photo vs. render</a>
+  <a href="#physics">Physics</a>
+  <a href="#viewer">Interactive viewer</a>
+  <a href="#earthquake">Earthquake</a>
+  <a href="#humanoid">Humanoid</a>
+  <a href="#vr">VR</a>
+  <a href="#citation">Citation</a>
+</nav>
+
+<main>
+
+<section id="overview">
+  <h2><span class="num">1</span>Overview</h2>
+  <p class="tldr"><b>TL;DR</b> From a single RGB video, FIRST builds an indoor digital twin that stays faithful to the capture under physics: observed surfaces are kept as they are, and unseen parts are completed by generative priors and refined against their surroundings, giving complete, physically stable and photorealistic objects.</p>
+  <figure>
+    <div class="yt-wrap">
+      <iframe src="https://www.youtube-nocookie.com/embed/OjUpTh5d14A?rel=0&amp;playsinline=1" title="FIRST overview video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
+    </div>
+  </figure>
+</section>
+
+<section id="method">
+  <h2><span class="num">2</span>Method</h2>
+  <figure>
+    <a class="fig-zoom" href="assets/img/pipeline.webp" target="_blank" rel="noopener" title="Open the full-size figure"><img class="fig-img" src="assets/img/pipeline.webp" width="3000" height="1292" alt="Pipeline of FIRST" loading="lazy"></a>
+    <figcaption>Overview of FIRST. From the input images, we build a semantic mesh and a Structure Graph of physical relations between objects, and complete the background as planes. For each object, mesh completion generates a complete mesh from occluder-free object-centric shell views and refines it with context-aware optimization so that it is collision-free and supported. Texture completion then fits per-object 3D Gaussians to the real, shell, and synthesized views. The completed objects form a simulation-ready scene.</figcaption>
+  </figure>
+</section>
+
+<section id="results">
+  <h2><span class="num">3</span>Quantitative results</h2>
+  <p>The charts show the main results table of the paper: reconstruction and simulation results on ScanNet++ (8 scenes) and Seasoned Place (2 scenes), and their average over all ten scenes (weighted by the number of scenes). Geometry and appearance are measured before the simulation (A) and after 10 seconds of simulation (S).</p>
+  <div class="chart-controls" data-chart-controls>
+    <div class="seg" role="group" aria-label="Dataset" data-chart-dataset>
+      <button class="is-active" data-value="all">Average</button>
+      <button data-value="scannetpp">ScanNet++</button>
+      <button data-value="seasoned">Seasoned Place</button>
+    </div>
+    <div class="seg" role="group" aria-label="Scene state" data-chart-state>
+      <button class="is-active" data-value="A">Before simulation (A)</button>
+      <button data-value="S">After 10 s of simulation (S)</button>
+    </div>
+  </div>
+  <figure>
+    <div class="charts" data-charts></div>
+    <div class="chart-legend" aria-hidden="true"><span><i class="ours"></i>Ours</span><span><i></i>Baselines</span></div>
+    <details class="table-view">
+      <summary>Show these numbers as a table</summary>
+      <div class="table-scroll" data-chart-table></div>
+    </details>
+  </figure>
+</section>
+
+<section id="compare">
+  <h2><span class="num">4</span>Real photos vs. our renders</h2>
+  <p>Each clip follows a part of the capture trajectory. In every view the left side is the real photo and the right side is a reconstructed scene rendered in Isaac Sim from the same camera: ours (large) and the four baselines. Drag the divider in any view; all five move together. Select one of the small views to show it large.</p>
+  <div class="tabs" role="tablist" data-compare-tabs>
+    <button role="tab" class="tab is-active" data-src="assets/video/compare_2a1.mp4">ScanNet++ 2a1b555966</button>
+    <button role="tab" class="tab" data-src="assets/video/compare_216.mp4">ScanNet++ 216b9e55e8</button>
+    <button role="tab" class="tab" data-src="assets/video/compare_735.mp4">ScanNet++ 7357c3702a</button>
+    <button role="tab" class="tab" data-src="assets/video/compare_791.mp4">ScanNet++ 791a5c253d</button>
+    <button role="tab" class="tab" data-src="assets/video/compare_99e.mp4">ScanNet++ 99eae0b1f8</button>
+  </div>
+  <figure>
+    <div class="fs-wrap fs-31">
+    <div class="compare compare-grid" data-compare>
+      <div class="cmp-cell big" data-m=""><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Real photo</span><span class="tag tag-right is-ours">Ours</span><div class="missing" hidden>Not included yet.</div></div>
+      <div class="cmp-cell" data-m="astra"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">Astra</span><div class="missing" hidden>Not included yet.</div></div>
+      <div class="cmp-cell" data-m="holoscene"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">HoloScene</span><div class="missing" hidden>Not included yet.</div></div>
+      <div class="cmp-cell" data-m="simrecon"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">SimRecon</span><div class="missing" hidden>Not included yet.</div></div>
+      <div class="cmp-cell" data-m="decomvoxel"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">DecomVoxel</span><div class="missing" hidden>Not included yet.</div></div>
+    </div>
+    <div class="playbar" data-cmp-bar>
+      <button class="pb-btn" type="button" data-cmp-toggle aria-label="Pause">❚❚</button>
+      <div class="pb-track" data-cmp-track role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pb-fill" data-cmp-fill></div><div class="pb-knob" data-cmp-knob></div></div>
+      <span class="pb-time"><span data-cmp-time>0.0</span> s / <span data-cmp-dur>8.0</span> s</span>
+      <button class="pb-btn" type="button" data-pb-full aria-label="Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    </div>
+    <figcaption>The space outside the reconstructed room, for example behind windows, is not reconstructed and is filled with a flat color in the renders.</figcaption>
+  </figure>
+</section>
+
+<section id="physics">
+  <h2><span class="num">5</span>Physics simulation</h2>
+  <p>Every reconstruction is loaded into Isaac Sim with the same simulation settings and simulated for 10 seconds. A faithful and physically stable reconstruction should stay as it was captured. Each scene is seen from above, with the walls that face the camera removed. Select one of the small views to show it large.</p>
+  <div class="tabs" role="tablist" data-sim-tabs>
+    <button role="tab" class="tab is-active" data-src="assets/video/sim_2a1.mp4">ScanNet++ 2a1b555966</button>
+    <button role="tab" class="tab" data-src="assets/video/sim_735.mp4">ScanNet++ 7357c3702a</button>
+    <button role="tab" class="tab" data-src="assets/video/sim_791.mp4">ScanNet++ 791a5c253d</button>
+    <button role="tab" class="tab" data-src="assets/video/sim_942_d01e01.mp4">Seasoned Place 1</button>
+    <button role="tab" class="tab" data-src="assets/video/sim_506_w04e01.mp4">Seasoned Place 2</button>
+  </div>
+  <figure>
+    <div class="fs-wrap fs-31">
+    <div class="grid-video sim-grid">
+      <video class="media sim-src" src="assets/video/sim_2a1.mp4" loop muted autoplay playsinline preload="metadata" data-sim></video>
+      <canvas class="media sim-canvas" width="1920" height="640" data-sim-canvas aria-label="Simulation of our reconstruction (large, left) and of four baselines (small, right); select a small one to show it large"></canvas>
+      <div class="cut-labels" aria-hidden="true" data-sim-labels>
+        <span class="ours" style="left:0;top:0">Ours</span>
+        <span style="left:50%;top:0">Astra</span><span style="left:75%;top:0">HoloScene</span>
+        <span style="left:50%;top:50%">SimRecon</span><span style="left:75%;top:50%">DecomVoxel</span>
+      </div>
+      <div class="sim-pick" data-sim-pick>
+        <button type="button" style="left:50%;top:0" aria-label="Show Astra large"></button><button type="button" style="left:75%;top:0" aria-label="Show HoloScene large"></button>
+        <button type="button" style="left:50%;top:50%" aria-label="Show SimRecon large"></button><button type="button" style="left:75%;top:50%" aria-label="Show DecomVoxel large"></button>
+      </div>
+    </div>
+    <div class="playbar" data-sim-bar>
+      <button class="pb-btn" type="button" data-sim-toggle aria-label="Pause">❚❚</button>
+      <div class="pb-track" data-sim-track role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pb-fill" data-sim-fill></div><div class="pb-knob" data-sim-knob></div></div>
+      <span class="pb-time"><span class="simtime" data-simtime>0.0</span> s / 10 s</span>
+      <button class="pb-btn" type="button" data-pb-full aria-label="Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    </div>
+  </figure>
+</section>
+
+<section id="viewer">
+  <h2><span class="num">6</span>Interactive viewer</h2>
+  <p>Our reconstructed scenes can be explored directly in the browser. Every object is a separate, complete mesh, shown in a per-instance color as in the figures of the paper, and can be picked up and moved.</p>
+  <div class="tabs" role="tablist" data-viewer-tabs>
+    <button role="tab" class="tab is-active" data-scene="735">ScanNet++ 7357c3702a</button>
+    <button role="tab" class="tab" data-scene="791">ScanNet++ 791a5c253d</button>
+    <button role="tab" class="tab" data-scene="95d">ScanNet++ 95d525fbfd</button>
+    <button role="tab" class="tab" data-scene="2a1">ScanNet++ 2a1b555966</button>
+    <button role="tab" class="tab" data-scene="99e">ScanNet++ 99eae0b1f8</button>
+  </div>
+  <figure>
+    <div class="viewer" data-viewer>
+      <div class="viewer-stage" data-viewer-stage>
+        <video class="viewer-preview" src="assets/video/viewer_735.mp4" loop muted autoplay playsinline preload="metadata" data-viewer-preview></video>
+        <canvas tabindex="0"></canvas>
+        <div class="viewer-start" data-viewer-start>
+          <button class="primary" data-viewer-load>Load interactive viewer</button>
+          <span>Needs WebGL2.</span>
+        </div>
+        <div class="viewer-badge" data-viewer-badge hidden><b>Low-quality web preview</b></div>
+        <div class="viewer-status" data-viewer-status style="display:none"></div>
+      </div>
+      <div class="viewer-bar">
+        <div class="viewer-modes" role="radiogroup" aria-label="Display">
+          <label><input type="radio" name="viewer-mode" value="mesh" checked disabled data-viewer-mode><span>Instance meshes</span></label>
+          <label><input type="radio" name="viewer-mode" value="gs" disabled data-viewer-mode><span>3D Gaussians</span></label>
+        </div>
+        <button class="hand" data-viewer-hand aria-pressed="false" title="Move objects">✋ Move objects</button>
+        <button data-viewer-putback>Put objects back</button>
+        <label><input type="checkbox" checked data-viewer-grav> Gravity</label>
+        <label><input type="checkbox" checked data-viewer-coll> Collisions</label>
+        <label><input type="checkbox" checked data-viewer-cull> Cutaway <span class="sub">(hide walls facing away and the objects on them)</span></label>
+        <button data-viewer-reset>Reset view</button>
+        <button data-viewer-full>Fullscreen</button>
+        <table class="hint">
+          <thead><tr><th>Mouse</th><th>Camera</th><th>✋ Move objects</th></tr></thead>
+          <tbody>
+            <tr><th>Drag</th><td>Turn</td><td>On an object: move it (it follows the pointer in the plane facing the camera)<br>On the background: turn the camera</td></tr>
+            <tr><th>Right-drag</th><td>Pan</td><td>Pan the camera</td></tr>
+            <tr><th>Scroll</th><td>Zoom</td><td>Zoom the camera</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </figure>
+</section>
+
+<section id="earthquake">
+  <h2><span class="num">7</span>Earthquake</h2>
+  <figure>
+    <div class="fs-wrap fs-car">
+    <div class="carousel" data-quad data-t0="0.5">
+      <div class="quad-cell"><video class="media" src="assets/video/quake_942_d01e01.mp4" loop muted playsinline preload="none"></video><span class="tag tag-left">Seasoned Place 1</span></div>
+      <div class="quad-cell"><video class="media" src="assets/video/quake_216.mp4" loop muted playsinline preload="none"></video><span class="tag tag-left">ScanNet++ 216b9e55e8</span></div>
+      <div class="quad-cell"><video class="media" src="assets/video/quake_99e.mp4" loop muted playsinline preload="none"></video><span class="tag tag-left">ScanNet++ 99eae0b1f8</span></div>
+    </div>
+    <div class="playbar" data-quad-bar>
+      <button class="pb-btn" type="button" data-pb-toggle aria-label="Pause">❚❚</button>
+      <div class="pb-track" data-pb-track role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pb-fill" data-pb-fill></div><div class="pb-knob" data-pb-knob></div></div>
+      <span class="pb-time"><span class="simtime" data-pb-time>0.5</span> s</span>
+      <button class="pb-btn" type="button" data-pb-full aria-label="Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    </div>
+  </figure>
+</section>
+
+<section id="humanoid">
+  <h2><span class="num">8</span>Humanoid</h2>
+  <!-- TODO: one or two sentences describing the experiment. -->
+  <figure>
+    <div class="fs-wrap fs-car">
+    <div class="carousel" data-quad>
+      <div class="quad-cell"><video class="media" src="assets/video/humanoid_791.mp4" loop muted playsinline preload="none"></video><span class="tag tag-left">Pull a chair</span></div>
+      <div class="quad-cell"><video class="media" src="assets/video/humanoid_f2e.mp4" loop muted playsinline preload="none"></video><span class="tag tag-left">Pick and place a shoe</span></div>
+      <div class="quad-cell"><video class="media" src="assets/video/humanoid_2a1.mp4" loop muted playsinline preload="none"></video><span class="tag tag-left">Pick and place a houseplant</span></div>
+    </div>
+    <div class="playbar" data-quad-bar>
+      <button class="pb-btn" type="button" data-pb-toggle aria-label="Pause">❚❚</button>
+      <div class="pb-track" data-pb-track role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pb-fill" data-pb-fill></div><div class="pb-knob" data-pb-knob></div></div>
+      <span class="pb-time"><span class="simtime" data-pb-time>0.0</span> s</span>
+      <button class="pb-btn" type="button" data-pb-full aria-label="Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    </div>
+  </figure>
+</section>
+
+<section id="vr">
+  <h2><span class="num">9</span>VR</h2>
+  <!-- TODO: one or two sentences describing the experiment. -->
+  <div data-clips>
+  <ul hidden data-items>
+    <li data-src="assets/video/vr_sock.mp4">Find and hand over a sock</li>
+    <li data-src="assets/video/vr_paint.mp4">Paint-ball throwing</li>
+  </ul>
+  <figure>
+    <div class="fs-wrap fs-169">
+    <div class="grid-video">
+      <video class="media" src="assets/video/vr_sock.mp4" loop muted autoplay playsinline preload="metadata" data-clip></video>
+      <span class="tag tag-left" data-clip-name aria-live="polite">Find and hand over a sock</span>
+      <button class="car-btn prev" type="button" data-car-prev aria-label="Previous clip"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="car-btn next" type="button" data-car-next aria-label="Next clip"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="playbar">
+      <button class="pb-btn" type="button" data-pb-toggle aria-label="Pause">❚❚</button>
+      <div class="pb-track" data-pb-track role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pb-fill" data-pb-fill></div><div class="pb-knob" data-pb-knob></div></div>
+      <span class="pb-time" data-pb-time>0.0 s</span>
+      <button class="pb-btn" type="button" data-pb-full aria-label="Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    </div>
+  </figure>
+  </div>
+</section>
+
+<section id="citation">
+  <h2>Citation</h2>
+  <!-- fill in the arXiv ID (and the year if it changes) once the paper is announced -->
+  <pre class="bibtex"><code>@article{choe2026first,
+  title   = {FIRST: Faithful, Interactive, Realistic, Simulation-ready Twins},
+  author  = {Choe, Gyeongrak and Park, Yeonsoo and Heo, Jeonghwa and Cheon, Jonguk and Kim, H. Jin and Jang, Youngseok},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</code></pre>
+</section>
+
+</main>
+
+<script src="assets/charts_data.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/viewer/viewer.js"></script>
+<script src="assets/hero95d/overlay.js"></script>
+<script src="assets/hero95.js"></script>
+<script src="assets/main.js"></script>
+</body>
+</html>
