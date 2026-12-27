@@ -1,5 +1,6 @@
 /* Title area (ScanNet++ 95d525fbfd): the page scroll plays pre-rendered frames of our pipeline, and the page draws what belongs on top of them.
    Frames: assets/hero95d/f/<g>.webp, 1600 x 900 (f960/: 960 x 540 for narrow screens), rendered offline (meshes with nvdiffrast, the final scene in Isaac Sim).
+   Upright screens (phones) have their own frames, fp/: 792 x 1408, with their own cameras (window.__hero95dP: W, H, end_box, cams).
    window.__hero95d: per frame the camera (R row-major world->camera in OpenCV axes, t, fx, fy), the SAM 3 photo cards, the object cards
    and the Structure Graph (nodes at their centroids, hold edges with the relation); the page projects them with the camera of the frame.
    Order: our render -> the reconstructed mesh, zooming out -> SAM 3 masks projected (semantic mesh) -> Structure Graph -> completed objects
@@ -7,7 +8,7 @@
    -> the ten scenes as a slide show (the 95d slide sits exactly where the last frame shows the house). */
 (function () {
   "use strict";
-  var box = document.querySelector("[data-hero95]"), D = window.__hero95d;
+  var box = document.querySelector("[data-hero95]"), D = window.__hero95d, DP = window.__hero95dP;
   if (!box || !D) return;
   var pin = box.querySelector("[data-pin]"), cv = box.querySelector("[data-frame]"), ctx = cv.getContext("2d");
   var ov = box.querySelector("[data-ov]"), octx = ov.getContext("2d"), fly = box.querySelector("[data-fly]");
@@ -17,7 +18,9 @@
   var viewBtns = Array.prototype.slice.call(box.querySelectorAll("[data-view]")), instOn = false;
   var stage = box.querySelector("[data-slides]"), clock = box.querySelector("[data-clock]");
   var beats = Array.prototype.slice.call(box.querySelectorAll(".beat"));
-  var W = D.W, H = D.H, NG = D.cams.length, SH = {};
+  var UP = window.matchMedia ? window.matchMedia("(max-aspect-ratio: 4/5)") : { matches: false };   // the same query as in style.css and the <picture> elements
+  var view = DP && UP.matches ? DP : D;                  // size, slide box and cameras of the frames in use
+  var W = view.W, H = view.H, NG = D.cams.length, SH = {};
   D.shots.forEach(function (s) { SH[s.name] = s; });
 
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
@@ -46,11 +49,21 @@
   }
 
   // ---------- frames: every 16th (and the last) at once; the rest only once the page scrolls, around the frame on screen, ahead first ----------
-  var SMALL = !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);   // narrow screens: the 960 x 540 frames (f960)
-  var FDIR = "assets/hero95d/" + (SMALL ? "f960/" : "f/");
-  var imgs = new Array(NG), ok = new Uint8Array(NG), coarse = [];
-  for (var c0 = 0; c0 < NG; c0 += 16) coarse.push(c0);
-  coarse.push(NG - 1);
+  var SMALL = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };   // narrow screens: the 960 x 540 frames (f960)
+  function dirOf() { return "assets/hero95d/" + (view === DP ? "fp/" : SMALL.matches ? "f960/" : "f/"); }
+  var FDIR = dirOf();
+  var imgs, ok, coarse;
+  function clearFrames() {
+    imgs = new Array(NG); ok = new Uint8Array(NG); coarse = [];
+    for (var c0 = 0; c0 < NG; c0 += 16) coarse.push(c0);
+    coarse.push(NG - 1);
+  }
+  clearFrames();
+  function pickView() {                                  // the screen was turned: the other set of frames, loaded anew
+    var v = DP && UP.matches ? DP : D;
+    if (v === view) return;
+    view = v; W = v.W; H = v.H; FDIR = dirOf(); clearFrames(); drawn = -1; pump();
+  }
   var AHEAD = 48, BEHIND = 12, started = false, fDir = 1, prevF = 0, inflight = 0;
   function fileOf(g) {                                   // the opt shot has its own files (o000 ...), the numbers of the others skip it
     var o = D.opt, i = g - o.g0;
@@ -75,7 +88,7 @@
       (function (g) {
         var im = new Image();
         imgs[g] = im; inflight++;
-        im.onload = function () { ok[g] = 1; inflight--; if (Math.abs(g - curF) < 20) dirty = true; ask(); pump(); };
+        im.onload = function () { inflight--; if (imgs[g] === im) ok[g] = 1; if (Math.abs(g - curF) < 20) dirty = true; ask(); pump(); };
         im.onerror = function () { inflight--; pump(); };
         im.src = FDIR + fileOf(g) + ".webp";
       })(g);
@@ -92,14 +105,14 @@
   function layout() {
     dpr = Math.min(window.devicePixelRatio || 1, 2); cw = pin.clientWidth; ch = pin.clientHeight;
     sc = Math.max(cw / W, ch / H); ox = (cw - W * sc) / 2; oy = (ch - H * sc) / 2;
-    var EB = D.end_box;                                  // the slide box = where the last frame shows the house
+    var EB = view.end_box;                                  // the slide box = where the last frame shows the house
     stage.style.left = (ox + (W - EB[0]) / 2 * sc) + "px"; stage.style.top = (oy + (H - EB[1]) / 2 * sc) + "px";
     stage.style.width = (EB[0] * sc) + "px"; stage.style.height = (EB[1] * sc) + "px";
     [cv, ov].forEach(function (c) { var w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } });
     dirty = true;
   }
   function project(g, p) {                             // world point -> CSS pixels on the screen (null behind the camera)
-    var c = D.cams[Math.max(0, Math.min(NG - 1, Math.round(g)))];
+    var c = view.cams[Math.max(0, Math.min(NG - 1, Math.round(g)))];
     var x = c[0] * p[0] + c[1] * p[1] + c[2] * p[2] + c[9], y = c[3] * p[0] + c[4] * p[1] + c[5] * p[2] + c[10], z = c[6] * p[0] + c[7] * p[1] + c[8] * p[2] + c[11];
     if (z < 0.08) return null;
     return [ox + (c[12] * x / z + W / 2) * sc, oy + (c[13] * y / z + H / 2) * sc];
@@ -119,7 +132,7 @@
   var thumbs = D.thumbs.map(function (t) { return { d: t, el: mkCard("assets/hero95d/thumbs/" + t.name + ".webp", "obj", t.label) }; });
   function slot(list, i, side, wcard, hcard) {         // place in the side column (left or right), spread over the height
     var mine = list.filter(function (x) { return x.d.side === side; }), j = mine.indexOf(list[i]), n = mine.length;
-    var top = 64, bottom = ch - 90, step = n > 1 ? (bottom - top - hcard) / (n - 1) : 0;
+    var top = 64, bottom = ch - (view === DP ? 150 : 90), step = n > 1 ? (bottom - top - hcard) / (n - 1) : 0;
     var x = side === "left" ? 14 : cw - 14 - wcard;
     return [x, top + j * Math.min(step, hcard + 10) + (n > 1 && step < hcard + 10 ? 0 : (bottom - top - n * (hcard + 10)) / 2 * 0)];
   }
@@ -150,7 +163,38 @@
     if (octx.roundRect) octx.roundRect(x, y - h / 2, w, h, h / 2); else octx.rect(x, y - h / 2, w, h);
     octx.fill(); octx.fillStyle = fg; octx.textBaseline = "middle"; octx.fillText(text, x + 5, y + 0.5); octx.globalAlpha = 1;
   }
+  // upright screens are too narrow for every text: keep the names, then the relations, that do not cover one another in the middle of the shot
+  var sgKeep = null, sgKeepAt = "";
+  function pickTexts() {
+    var at = view === DP ? cw + "x" + ch : "all";
+    if (at === sgKeepAt) return;
+    sgKeepAt = at; sgKeep = null;
+    if (view !== DP) return;
+    var gm = (SH.sg.g0 + SH.sg.g1) / 2, put = [], keep = { n: {}, e: {} };
+    function fits(x, y, w, h) {
+      if (x < 4 || x + w > cw - 4) return false;
+      for (var i = 0; i < put.length; i++) { var q = put[i]; if (x < q[0] + q[2] && q[0] < x + w && y < q[1] + q[3] && q[1] < y + h) return false; }
+      put.push([x, y, w, h]); return true;
+    }
+    D.sg.nodes.forEach(function (n) {
+      var p = project(gm, n.p);
+      if (!p || !n.big || n.kind === "wall") return;
+      octx.font = "600 12px Inter, system-ui, sans-serif";
+      if (fits(p[0] - 9, p[1] - 11, octx.measureText(n.name).width + 32, 22)) keep.n[n.id] = 1;
+    });
+    D.sg.edges.forEach(function (e, i) {
+      var p = project(gm, nodeById[e.a].p), q = project(gm, nodeById[e.b].p);
+      if (!p || !q || !keep.n[e.a]) return;
+      octx.font = "500 10.5px Inter, system-ui, sans-serif";
+      var w = octx.measureText(e.rel).width + 14;
+      [0.5, 0.35, 0.65, 0.22, 0.78].some(function (u) {   // the first free place along the edge
+        return fits(p[0] + (q[0] - p[0]) * u - w / 2, p[1] + (q[1] - p[1]) * u - 10, w, 20) && (keep.e[i] = u);
+      });
+    });
+    sgKeep = keep;
+  }
   function drawSG(g) {
+    pickTexts();
     var s = SH.sg, a = sm((g - s.g0 + 2) / 8) * (1 - sm((g - (s.g1 - 8)) / 8));
     if (a <= 0.001) return;
     var pos = {};
@@ -162,12 +206,12 @@
       if (!p || !q) return;
       octx.beginPath(); octx.moveTo(p[0], p[1]); octx.lineTo(p[0] + (q[0] - p[0]) * grow, p[1] + (q[1] - p[1]) * grow); octx.stroke();
     });
-    D.sg.edges.forEach(function (e) {                   // relation on the edge (only where the child carries a name, to keep it readable)
+    D.sg.edges.forEach(function (e, i) {                // relation on the edge (only where the child carries a name, to keep it readable)
       var p = pos[e.a], q = pos[e.b], n = nodeById[e.a];
-      if (!p || !q || !n.big || n.kind !== "object") return;
+      if (!p || !q || !n.big || n.kind !== "object" || (sgKeep && !sgKeep.e[i])) return;
       octx.font = "500 10.5px Inter, system-ui, sans-serif";
-      var t = e.rel, w = octx.measureText(t).width + 8;
-      pill((p[0] + q[0]) / 2 - w / 2, (p[1] + q[1]) / 2, t, 10.5, "rgba(255,255,255,0.86)", "#3b4a53", a * sm((g - s.g0 - 8) / 8));
+      var t = e.rel, w = octx.measureText(t).width + 8, u = sgKeep ? sgKeep.e[i] : 0.5;
+      pill(p[0] + (q[0] - p[0]) * u - w / 2, p[1] + (q[1] - p[1]) * u, t, 10.5, "rgba(255,255,255,0.86)", "#3b4a53", a * sm((g - s.g0 - 8) / 8));
     });
     D.sg.nodes.forEach(function (n) {
       var p = pos[n.id];
@@ -178,7 +222,7 @@
     });
     D.sg.nodes.forEach(function (n) {
       var p = pos[n.id];
-      if (!p || !n.big || n.kind === "wall") return;
+      if (!p || !n.big || n.kind === "wall" || (sgKeep && !sgKeep.n[n.id])) return;
       pill(p[0] + 10, p[1], n.name, 12, "rgba(255,255,255,0.94)", "#152731", a);
     });
   }
@@ -305,7 +349,7 @@
   function update() { queued = false; P = progress(); apply(); if (dirty) ask(); }
   function ask() { if (!queued) { queued = true; requestAnimationFrame(update); } }
   window.addEventListener("scroll", ask, { passive: true });
-  window.addEventListener("resize", function () { layout(); ask(); });
+  window.addEventListener("resize", function () { pickView(); layout(); ask(); });
   layout(); pump(); update();
 
   // ---------- Play: scroll by itself down to the slide show; any input from the reader stops it ----------

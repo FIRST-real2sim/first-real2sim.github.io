@@ -16,6 +16,7 @@
     { key: "recall", title: "Instance recall", unit: " %", state: false, when: "A" }
   ];
   var TABLES = ["all", "scannetpp", "seasoned"];
+  var NARROW = window.matchMedia("(max-width: 480px)");  // the same query as in style.css
   var dataset = "all", state = "A";                    // chosen with the buttons above the charts
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   function tag(name, attrs, text) {                     // SVG markup as text: the HTML parser puts it in the SVG namespace
@@ -36,7 +37,7 @@
       card.className = "chart"; sub.className = "dir"; tip.className = "chart-tip"; tip.hidden = true;
       h.textContent = m.title + (m.unit ? " (" + m.unit.trim() + ")" : "");
       sub.textContent = (m.lower ? "lower is better" : "higher is better") + " · " + (m.state ? state : m.when);
-      var W = 204, ROW = 24, X0 = 76, LEN = W - X0 - 40, H = ROW * v.length + 6;   // drawn close to 1:1 in a four-column grid, so the 11.5px labels keep their size
+      var N = NARROW.matches, W = N ? 156 : 204, ROW = 24, X0 = N ? 68 : 76, LEN = W - X0 - (N ? 32 : 40), H = ROW * v.length + 6;   // drawn close to 1:1 in a four-column grid (two columns on a phone), so the 11.5px labels keep their size
       var parts = [tag("line", { class: "axis", x1: X0, x2: X0, y1: 2, y2: H - 4 })];
       v.forEach(function (x, i) {
         var y = 3 + i * ROW, w = Math.max(1.5, LEN * x / max), ours = d.methods[i] === "Ours", r = Math.min(4, w), by = y + 4, bh = ROW - 10;
@@ -103,5 +104,6 @@
   }
   seg("[data-chart-dataset]", function (v) { dataset = v; });
   seg("[data-chart-state]", function (v) { state = v; });
+  if (NARROW.addEventListener) NARROW.addEventListener("change", draw);
   draw();
 })();

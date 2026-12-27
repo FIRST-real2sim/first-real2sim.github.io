@@ -13,9 +13,9 @@
 <header class="h95 at-top" id="top" data-hero95>
   <div class="h95-pin" data-pin>
     <canvas class="h95-frame" data-frame aria-label="Our reconstruction of ScanNet++ 95d525fbfd, built up step by step while the page scrolls"></canvas>
-    <img class="h95-still h95-ours" data-ours src="assets/hero95d/ours.webp" width="1600" height="900" alt="Our reconstruction of the living room, rendered in Isaac Sim">
-    <img class="h95-still h95-inst" data-inst src="assets/hero95d/instance.webp" width="1600" height="900" alt="Our reconstruction with every object and background plane in its own pastel color" loading="lazy">
-    <img class="h95-still h95-photo" data-photo src="assets/hero95d/photo.webp" width="1600" height="900" alt="The real photo taken from the same camera" loading="lazy">
+    <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/ours_p.webp" width="900" height="1600"><img class="h95-still h95-ours" data-ours src="assets/hero95d/ours.webp" width="1600" height="900" alt="Our reconstruction of the living room, rendered in Isaac Sim"></picture>
+    <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/instance_p.webp" width="900" height="1600"><img class="h95-still h95-inst" data-inst src="assets/hero95d/instance.webp" width="1600" height="900" alt="Our reconstruction with every object and background plane in its own pastel color" loading="lazy"></picture>
+    <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/photo_p.webp" width="900" height="1600"><img class="h95-still h95-photo" data-photo src="assets/hero95d/photo.webp" width="1600" height="900" alt="The real photo taken from the same camera" loading="lazy"></picture>
     <canvas class="h95-ov" data-ov aria-hidden="true"></canvas>
     <div class="h95-fly" data-fly aria-hidden="true"></div>
     <div class="h95-split" data-split aria-hidden="true"><span class="lab l">Real photo</span><span class="lab r" data-split-r>Ours · Isaac Sim render</span><span class="knob" data-knob></span></div>
@@ -332,6 +332,7 @@
 <script src="assets/charts.js"></script>
 <script src="assets/viewer/viewer.js"></script>
 <script src="assets/hero95d/overlay.js"></script>
+<script src="assets/hero95d/overlay_p.js"></script>
 <script src="assets/hero95.js"></script>
 <script src="assets/main.js"></script>
 </body>

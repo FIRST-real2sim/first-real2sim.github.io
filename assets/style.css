@@ -217,7 +217,13 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .table-view thead th { color: var(--muted); font-weight: 600; }
 .table-view tr.ours td { font-weight: 700; }
 @media (max-width: 900px) { .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .charts { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .charts { gap: 8px; }
+  .chart { padding: 10px 8px 6px; }
+  .chart h3 { font-size: 13.5px; }
+  .chart .dir { font-size: 11px; }
+  .chart text { font-size: 10.5px; }
+}
 @media (max-width: 760px) { .hero-meta { bottom: auto; top: 10px; } .hero-name, .hero-dots { display: none; } }
 .chart .set { margin: 8px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .chart .dir { margin-bottom: 0; }
@@ -375,7 +381,19 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .h95-slides.no-anim .hero-slide { transition: none; }
 .h95.in-slides .h95-slides { visibility: visible; }
 .h95.in-slides .h95-frame, .h95.in-slides .h95-ov { visibility: hidden; }
+/* upright screens: the neighbours wait above and below, and the slides move up */
+@media (max-aspect-ratio: 4/5) {
+  .h95-slides .hero-slide[data-pos="-1"] { transform: translateY(-80%) scale(0.5); }
+  .h95-slides .hero-slide[data-pos="1"] { transform: translateY(80%) scale(0.5); }
+  .h95-slides .hero-slide[data-pos="-2"] { transform: translateY(-140%) scale(0.36); }
+  .h95-slides .hero-slide[data-pos="2"] { transform: translateY(140%) scale(0.36); }
+  .h95-split .lab { top: 62px; }
+}
 .h95-meta { z-index: 6; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
 .h95.in-slides .h95-meta { opacity: 1; visibility: visible; }
 .h95-state { position: absolute; left: var(--gutter); bottom: clamp(28px, 6vh, 64px); z-index: 6; margin: 0; font-size: 14px; color: var(--muted); opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
 .h95.in-slides .h95-state { opacity: 1; visibility: visible; }
+@media (max-width: 760px) and (max-aspect-ratio: 4/5) {   /* phones: both under the slides, in the middle, clear of the Play button */
+  .h95-meta { top: auto; right: 0; bottom: 14px; left: 0; align-items: center; }
+  .h95-state { right: 0; bottom: 58px; left: 0; text-align: center; }
+}
