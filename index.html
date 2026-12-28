@@ -6,13 +6,13 @@
 <!-- not announced yet: remove this line when the page goes public -->
 <meta name="robots" content="noindex, nofollow">
 <title>FIRST: Faithful, Interactive, Realistic, Simulation-ready Twins</title>
-<link rel="stylesheet" href="assets/style.css?v=1229l">
+<link rel="stylesheet" href="assets/style.css?v=1230e">
 </head>
 <body>
 
 <header class="h95 at-top" id="top" data-hero95>
   <div class="h95-pin" data-pin>
-    <canvas class="h95-frame" data-frame aria-label="Our reconstruction of ScanNet++ 95d525fbfd, built up step by step, one step per scroll"></canvas>
+    <canvas class="h95-frame" data-frame aria-label="Our reconstruction of ScanNet++ 95d525fbfd, built up step by step"></canvas>
     <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/ours_p.webp" width="900" height="1600"><img class="h95-still h95-ours" data-ours src="assets/hero95d/ours.webp" width="1600" height="900" alt="Our reconstruction of the living room, rendered in Isaac Sim"></picture>
     <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/instance_p.webp" width="900" height="1600"><img class="h95-still h95-inst" data-inst src="assets/hero95d/instance.webp" width="1600" height="900" alt="Our reconstruction with every object and background plane in its own pastel color" loading="lazy"></picture>
     <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/photo_p.webp" width="900" height="1600"><img class="h95-still h95-photo" data-photo src="assets/hero95d/photo.webp" width="1600" height="900" alt="The real photo taken from the same camera" loading="lazy"></picture>
@@ -40,29 +40,12 @@
       <span class="hero-name" data-hero-name></span>
       <div class="hero-dots" data-hero-dots></div>
     </div>
-    <div class="h95-title" data-title>
-    <h1>FIRST</h1>
+    <div class="h95-title" data-title aria-hidden="true">
+    <p class="h95-name">FIRST</p>
     <p class="subtitle"><b>F</b>aithful, <b>I</b>nteractive, <b>R</b>ealistic, <b>S</b>imulation-ready <b>T</b>wins</p>
-    <p class="authors">
-    <span><a href="https://gyeong-rak.github.io/" target="_blank" rel="noopener">Gyeongrak Choe</a><sup>1*</sup></span>
-    <span><a href="https://scholar.google.com/citations?user=GcEA69UAAAAJ&amp;hl=en" target="_blank" rel="noopener">Yeonsoo Park</a><sup>1*</sup></span>
-    <span><a href="https://jeonghwaheo.github.io/" target="_blank" rel="noopener">Jeonghwa Heo</a><sup>1</sup></span>
-    <span><a href="https://tentothepowerof3.github.io/" target="_blank" rel="noopener">Jonguk Cheon</a><sup>1</sup></span>
-    <span><a href="https://scholar.google.com/citations?user=TLQUwIMAAAAJ&amp;hl=en" target="_blank" rel="noopener">H. Jin Kim</a><sup>1</sup></span>
-    <span><a href="https://scholar.google.com/citations?user=7pvJoZoAAAAJ&amp;hl=en" target="_blank" rel="noopener">Youngseok Jang</a><sup>2†</sup></span>
-    </p>
-    <p class="affils"><span><sup>1</sup>Seoul National University</span><span><sup>2</sup>Korea Advanced Institute of Science &amp; Technology</span></p>
-    <p class="notes"><sup>*</sup>Equal contribution &nbsp;·&nbsp; <sup>†</sup>Project lead and corresponding author</p>
-    <!-- links: once the arXiv ID is out, Paper (PDF) -> https://arxiv.org/pdf/<ID> and arXiv -> https://arxiv.org/abs/<ID> (no version suffix, so the latest version opens); drop is-pending and aria-disabled. Code -> the repository once it is public. -->
-    <p class="links">
-    <a class="link-btn is-pending" href="#" data-link="paper" aria-disabled="true">Paper (PDF)</a>
-    <a class="link-btn is-pending" href="#" data-link="arxiv" aria-disabled="true">arXiv</a>
-    <a class="link-btn is-pending" href="#" data-link="code" aria-disabled="true">Code (coming soon)</a>
-    </p>
     </div>
-    <div class="h95-ctl"><button type="button" class="h95-play" data-play aria-pressed="false">▶ Play</button><a class="h95-skip" href="#overview" data-skip>Skip intro ↓</a></div>
+    <div class="h95-ctl"><button type="button" class="h95-play" data-play aria-pressed="false">▶ Play</button><button type="button" class="h95-skip" data-skip>Skip to final scenes</button></div>
     <span class="h95-clock" data-clock aria-hidden="true"></span>
-    <div class="h95-cue" data-cue>Scroll to see how FIRST builds this room<span aria-hidden="true"></span></div>
     <span class="h95-more" aria-hidden="true"></span>
     <nav class="h95-steps" aria-label="Steps of the pipeline" data-steps>
       <button type="button"><i>1</i><span>Room mesh</span><small>Mesh</small></button>
@@ -73,18 +56,39 @@
       <button type="button"><i>6</i><span>Appearance</span><small>Appearance</small></button>
       <button type="button"><i>7</i><span>Final scenes</span><small>Scenes</small></button>
     </nav>
-    <p class="beat" data-a="0.075" data-b="0.215">One mesh of the room from casual photos<span>Built from camera poses, depth and normals estimated from the photos</span></p>
-    <p class="beat" data-a="0.225" data-b="0.355">SAM&nbsp;3 masks tell the objects apart<span>A VLM proposes what to look for, and the masks are fused on the mesh</span></p>
-    <p class="beat" data-a="0.365" data-b="0.475">A VLM finds what holds each object, and how<span>It looks at several views and predicts relations such as supported or mounted</span></p>
-    <p class="beat" data-a="0.485" data-b="0.635">MV-SAM3D completes every object<span>The photos guide the seen side, and the generative prior fills in the rest</span></p>
-    <p class="beat" data-a="0.640" data-b="0.792">Generated one by one, objects overlap (red) or float<span>Each is made without its neighbors, so with gravity on they fall over</span></p>
+    <p class="beat" data-a="0.062" data-b="0.218">One mesh of the room from casual photos<span>Built from camera poses, depth and normals estimated from the photos</span></p>
+    <p class="beat" data-a="0.222" data-b="0.358">SAM&nbsp;3 masks tell the objects apart<span>A VLM proposes what to look for, and the masks are fused on the mesh</span></p>
+    <p class="beat" data-a="0.362" data-b="0.478">A VLM finds what holds each object, and how<span>It looks at several views and predicts relations such as supported or mounted</span></p>
+    <p class="beat" data-a="0.482" data-b="0.637">MV-SAM3D completes every object<span>The photos guide the seen side, and the generative prior fills in the rest</span></p>
+    <p class="beat" data-a="0.640" data-b="0.803">Generated one by one, objects overlap (red) or float<span>Each is made without its neighbors, so with gravity on they fall over</span></p>
     <p class="beat" data-a="0.807" data-b="0.977">We refine pose and shape together with the neighbors<span>Context-aware optimization fits the photos and the contacts, so the room stays in place with gravity on</span></p>
-    <p class="beat" data-a="0.985" data-b="1.175">Gaussians add realistic appearance, even on unseen sides<span>Anchored to the meshes, they are fitted to the photos and to synthesized views</span></p>
-    <div class="beat beat-end" data-a="1.215" data-b="1.325">
+    <p class="beat" data-a="0.985" data-b="1.205">Gaussians add realistic appearance, even on unseen sides<span>Anchored to the meshes, they are fitted to the photos and to synthesized views</span></p>
+    <div class="beat beat-end" data-a="1.215" data-b="1.335">
       <div class="h95-view" role="group" aria-label="Right side of the divider"><button type="button" data-view="render" aria-pressed="true">Isaac Sim render</button><button type="button" data-view="inst" aria-pressed="false">Instances</button></div>
     </div>
   </div>
 </header>
+
+<section class="intro paper" id="paper">
+  <h1>FIRST</h1>
+  <p class="subtitle"><b>F</b>aithful, <b>I</b>nteractive, <b>R</b>ealistic, <b>S</b>imulation-ready <b>T</b>wins</p>
+  <p class="authors">
+  <span><a href="https://gyeong-rak.github.io/" target="_blank" rel="noopener">Gyeongrak Choe</a><sup>1*</sup></span>
+  <span><a href="https://scholar.google.com/citations?user=GcEA69UAAAAJ&amp;hl=en" target="_blank" rel="noopener">Yeonsoo Park</a><sup>1*</sup></span>
+  <span><a href="https://jeonghwaheo.github.io/" target="_blank" rel="noopener">Jeonghwa Heo</a><sup>1</sup></span>
+  <span><a href="https://tentothepowerof3.github.io/" target="_blank" rel="noopener">Jonguk Cheon</a><sup>1</sup></span>
+  <span><a href="https://scholar.google.com/citations?user=TLQUwIMAAAAJ&amp;hl=en" target="_blank" rel="noopener">H. Jin Kim</a><sup>1</sup></span>
+  <span><a href="https://scholar.google.com/citations?user=7pvJoZoAAAAJ&amp;hl=en" target="_blank" rel="noopener">Youngseok Jang</a><sup>2†</sup></span>
+  </p>
+  <p class="affils"><span><sup>1</sup>Seoul National University</span><span><sup>2</sup>Korea Advanced Institute of Science &amp; Technology</span></p>
+  <p class="notes"><sup>*</sup>Equal contribution &nbsp;·&nbsp; <sup>†</sup>Project lead and corresponding author</p>
+  <!-- links: once the arXiv ID is out, Paper (PDF) -> https://arxiv.org/pdf/<ID> and arXiv -> https://arxiv.org/abs/<ID> (no version suffix, so the latest version opens); drop is-pending and aria-disabled. Code -> the repository once it is public. -->
+  <p class="links">
+  <a class="link-btn is-pending" href="#" data-link="paper" aria-disabled="true">Paper (PDF)</a>
+  <a class="link-btn is-pending" href="#" data-link="arxiv" aria-disabled="true">arXiv</a>
+  <a class="link-btn is-pending" href="#" data-link="code" aria-disabled="true">Code (coming soon)</a>
+  </p>
+</section>
 
 <nav class="toc" aria-label="Sections" data-toc>
   <a class="toc-top" href="#top" aria-label="Back to the top">↑ Top</a>
@@ -348,12 +352,12 @@
 
 </main>
 
-<script src="assets/charts_data.js?v=1229l"></script>
-<script src="assets/charts.js?v=1229l"></script>
+<script src="assets/charts_data.js?v=1230e"></script>
+<script src="assets/charts.js?v=1230e"></script>
 <script src="assets/viewer/viewer.js"></script>
-<script src="assets/hero95d/overlay.js?v=1229l"></script>
-<script src="assets/hero95d/overlay_p.js?v=1229l"></script>
-<script src="assets/hero95.js?v=1229l"></script>
-<script src="assets/main.js?v=1229l"></script>
+<script src="assets/hero95d/overlay.js?v=1230e"></script>
+<script src="assets/hero95d/overlay_p.js?v=1230e"></script>
+<script src="assets/hero95.js?v=1230e"></script>
+<script src="assets/main.js?v=1230e"></script>
 </body>
 </html>

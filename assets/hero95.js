@@ -1,4 +1,4 @@
-/* Title area (ScanNet++ 95d525fbfd): every scroll down plays one step of our pipeline from pre-rendered frames (scrolling up rewinds freely), and the page draws what belongs on top of them.
+/* Title area (ScanNet++ 95d525fbfd): our pipeline plays by itself from pre-rendered frames, whatever the scroll does, and the page draws what belongs on top of them. It ends in the slide show, which stays.
    Frames: assets/hero95d/f/<g>.webp, 1600 x 900 (f960/: 960 x 540 for narrow screens), rendered offline (meshes with nvdiffrast, the final scene in Isaac Sim).
    Upright screens (phones) have their own frames, fp/: 792 x 1408, with their own cameras (window.__hero95dP: W, H, end_box, cams).
    window.__hero95d: per frame the camera (R row-major world->camera in OpenCV axes, t, fx, fy), the SAM 3 photo cards, the object cards
@@ -12,7 +12,7 @@
   if (!box || !D) return;
   var pin = box.querySelector("[data-pin]"), cv = box.querySelector("[data-frame]"), ctx = cv.getContext("2d");
   var ov = box.querySelector("[data-ov]"), octx = ov.getContext("2d"), fly = box.querySelector("[data-fly]");
-  var ours = box.querySelector("[data-ours]"), photo = box.querySelector("[data-photo]"), title = box.querySelector("[data-title]"), cue = box.querySelector("[data-cue]");
+  var ours = box.querySelector("[data-ours]"), photo = box.querySelector("[data-photo]"), title = box.querySelector("[data-title]");
   var split = box.querySelector("[data-split]"), knob = box.querySelector("[data-knob]");
   var inst = box.querySelector("[data-inst]");
   var viewBtns = Array.prototype.slice.call(box.querySelectorAll("[data-view]")), instOn = false;
@@ -30,11 +30,12 @@
   // ---------- progress -> frame ----------
   // progress p runs from 0 (title) to P_STOP (slide show); it is a state of the title area, not a scroll position
   var P_OP = 0.64, P_FI = 0.98;                          // context-aware optimization: from P_OP to P_FI
-  var P_OUT0 = 0.06, P_IN = 0.10, P_END = 1.18, P_CMP = 1.21, P_WIPE = 1.322, P_PB = 1.34, P_SL = 1.44, P_STOP = P_SL + 0.004;
+  var P_OUT0 = 0.06, P_IN = 0.10, P_END = 1.18, P_CMP = 1.21, P_TURN = 1.262, P_PB = 1.34, P_SL = 1.44, P_STOP = P_SL + 0.004;
   var SEGS = [["out", 0.10, 0.22], ["sem", 0.22, 0.36], ["sg", 0.36, 0.48], ["gen", 0.48, P_OP], ["opt", P_OP, P_FI], ["fill", P_FI, P_END], ["end", P_PB, P_SL]];
-  function optFrame(u) {                                 // frame inside the opt shot: each phase plays its frames, in between the last one holds
+  var OPT_T = [[0, 0.06], [0.10, 0.42], [0.43, 0.50], [0.50, 0.755], [0.765, 0.99]];   // when each phase of the opt shot plays: overlaps in red, gravity, back, refinement, gravity
+  function optFrame(u) {                                 // frame inside the opt shot
     var f = 0;
-    D.opt.ph.forEach(function (h) { if (u >= h[0]) f = h[2] + (h[3] - h[2]) * seg(u, h[0], h[1]); });
+    D.opt.ph.forEach(function (h, i) { var t = OPT_T[i]; if (u >= t[0]) f = h[2] + (h[3] - h[2]) * seg(u, t[0], t[1]); });
     return f;
   }
   function frameAt(p) {
@@ -48,7 +49,7 @@
     return NG - 1;
   }
 
-  // ---------- frames: every 16th (and the last) at once; the rest only once the first step starts, around the frame on screen, ahead first ----------
+  // ---------- frames: every 16th (and the last) at once; the rest only once the intro starts, around the frame on screen, ahead first ----------
   var SMALL = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };   // narrow screens: the 960 x 540 frames (f960)
   function dirOf() { return "assets/hero95d/" + (view === DP ? "fp/" : SMALL.matches ? "f960/" : "f/"); }
   var FDIR = dirOf();
@@ -116,7 +117,9 @@
     dirty = true;
   }
   function project(g, p) {                             // world point -> CSS pixels on the screen (null behind the camera)
-    var c = view.cams[Math.max(0, Math.min(NG - 1, Math.round(g)))];
+    g = Math.max(0, Math.min(NG - 1, g));
+    var i = Math.floor(g), u = g - i, c = view.cams[i], e = view.cams[Math.min(NG - 1, i + 1)];
+    if (u > 0.001) c = c.map(function (v, k) { return v + (e[k] - v) * u; });   // neighbouring frames are close
     var x = c[0] * p[0] + c[1] * p[1] + c[2] * p[2] + c[9], y = c[3] * p[0] + c[4] * p[1] + c[5] * p[2] + c[10], z = c[6] * p[0] + c[7] * p[1] + c[8] * p[2] + c[11];
     if (z < 0.08) return null;
     return [ox + (c[12] * x / z + W / 2) * sc, oy + (c[13] * y / z + H / 2) * sc];
@@ -301,7 +304,7 @@
   slLayout();
 
   // ---------- one progress position ----------
-  var P = 0, curF = 0, dirty = true, drawn = -1, queued = false;
+  var P = 0, curF = 0, dirty = true, drawn = -1, drawnMix = 0, queued = false;
   function apply() {
     var p = P, g = frameAt(p);
     curF = g;
@@ -310,7 +313,6 @@
     if (started) pump();
     var t = 1 - sm(seg(p, 0, 0.05));
     title.style.opacity = t; title.style.transform = "translateY(" + (-(1 - t) * 30) + "px)"; title.style.visibility = t <= 0.001 ? "hidden" : "";
-    cue.style.opacity = 1 - seg(p, 0, 0.03);
     box.classList.toggle("at-top", p < 0.02);
     beats.forEach(function (b) { b.classList.toggle("on", p >= +b.getAttribute("data-a") && p < +b.getAttribute("data-b")); });
     var oi = Math.round(g) - D.opt.g0, ot = p >= P_OP && p < P_FI && oi >= 0 && oi < D.opt.n ? D.opt.t[oi] : null;   // simulation clock
@@ -320,8 +322,8 @@
     var oa = p < P_IN ? 1 - sm(seg(p, P_OUT0, P_IN)) : sm(seg(p, P_END, P_END + 0.015)) * (1 - sm(seg(p, P_PB, P_PB + 0.004)));
     ours.style.opacity = oa.toFixed(3);
     // end: photo on the left of the divider
-    var inCmp = p >= P_CMP && p < P_PB, x = 0, wipe = 1 - sm(seg(p, P_WIPE, P_PB));   // before pulling back, the photo slides away to the left
-    if (inCmp) x = (userX !== null ? userX : 0.5 * sm(seg(p, P_CMP, P_CMP + 0.03))) * wipe;
+    var inCmp = p >= P_CMP && p < P_PB, x = 0, wipe = 1 - sm(seg(p, P_TURN, P_PB));   // the photo slides in from the left, turns and slides out again
+    if (inCmp) x = (userX !== null ? userX : 0.75 * sm(seg(p, P_CMP, P_TURN))) * wipe;
     else if (p < P_CMP) userX = null;
     photo.style.opacity = inCmp && x > 0.002 ? 1 : 0;
     inst.style.opacity = inCmp && instOn ? wipe.toFixed(3) : 0;
@@ -330,11 +332,12 @@
     split.classList.toggle("on", inCmp && x > 0.02);
     split.style.setProperty("--x", (x * 100).toFixed(2) + "%");
     // frame
-    var gi = Math.round(g);
-    if (gi !== drawn || dirty) {
+    var soft = g >= SH.sem.g0 && g < SH.opt.g0, gi = soft ? Math.floor(g) : Math.round(g), mix = soft && gi + 1 < SH.opt.g0 ? g - gi : 0;   // slow shots (the camera hardly moves): blend neighbouring frames
+    if (gi !== drawn || mix !== drawnMix || dirty) {
       var n = nearestLoaded(gi);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (n >= 0) { ctx.drawImage(imgs[n], ox * dpr, oy * dpr, W * sc * dpr, H * sc * dpr); drawn = n === gi ? gi : -1; }
+      if (n >= 0) { ctx.drawImage(imgs[n], ox * dpr, oy * dpr, W * sc * dpr, H * sc * dpr); drawn = n === gi ? gi : -1; drawnMix = mix; }
+      if (mix > 0 && n === gi && ok[gi + 1]) { ctx.globalAlpha = mix; ctx.drawImage(imgs[gi + 1], ox * dpr, oy * dpr, W * sc * dpr, H * sc * dpr); ctx.globalAlpha = 1; }
       // overlay
       octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, cw, ch);
       var sgOn = g >= SH.sg.g0 - 2 && g < SH.sg.g1;
@@ -351,191 +354,86 @@
   function ask() { if (!queued) { queued = true; requestAnimationFrame(update); } }
   window.addEventListener("resize", function () { pickView(); layout(); ask(); });
 
-  // ---------- steps: one scroll down (wheel, swipe, key) plays up to the next stop; Play runs through all of them ----------
-  // one scroll down that goes on for 2 s without a break skips to the slide show; scrolling up is not cut into steps: it rewinds as far as the scroll goes
-  // stops: [progress, seconds Play waits there]
-  var STOPS = [[0, 0], [0.202, 2], [0.352, 2.4], [0.455, 2.6], [0.632, 2], [0.788, 1], [0.974, 1.2], [1.25, 2.5], [P_STOP, 0]];
-  // step list: [progress where the step starts, first stop, last stop]; "Optimization" holds two stops (before and after)
-  var STEPS = [[0.06, 1, 1], [0.216, 2, 2], [0.356, 3, 3], [0.48, 4, 4], [P_OP, 5, 6], [P_FI, 7, 7], [P_WIPE, 8, 8]];
+  // ---------- playing: from the title through all steps to the slide show ----------
+  // [progress from, to, seconds]: no rest between the steps; each lasts long enough to read its caption
+  var TIMES = [[0, 0.06, 0.8], [0.06, P_IN, 0.7], [P_IN, 0.22, 2.6], [0.22, 0.36, 4.5], [0.36, 0.48, 4.5], [0.48, P_OP, 4.8], [P_OP, P_FI, 9], [P_FI, P_END, 3.2],
+    [P_END, P_CMP, 0.25], [P_CMP, P_TURN, 1.6], [P_TURN, P_PB, 3.2], [P_PB, P_STOP, 2]];
+  var STEPS = [0.06, 0.222, 0.362, 0.482, P_OP, P_FI, P_PB];   // where each step of the list starts
+  var STILLS = [0.202, 0.352, 0.455, 0.632, 0.788, 0.974, 1.25, P_STOP];   // reduced motion: only these pictures
   var play = box.querySelector("[data-play]"), EPS = 1e-4;
-  var goal = 0, moving = false, rewinding = false, skipping = false, skipped = false, auto = false, fast = 1, lastT = 0, tGo = 0, tEnd = -1e9, stall = 0, waitT = null, raf = 0, until = 0;   // until: a chosen step goes on to here
+  var skip = box.querySelector("[data-skip]"), T_TITLE = 2.5;   // seconds the title stays
+  var moving = false, lastT = 0, tGo = 0, stall = 0, waitT = null, raf = 0;
   function speed(p) {                                   // progress per second
-    if (p < 0.06) return 0.06;
-    if (p >= P_OP && p < P_FI) return (P_FI - P_OP) / 9;
-    if (p >= P_CMP + 0.03 && p < P_WIPE) return 0.2;    // nothing moves here
-    if (p >= P_PB && p < P_SL) return 0.06;
-    return 0.09;
+    for (var i = 0; i < TIMES.length; i++) if (p < TIMES[i][1]) return (TIMES[i][1] - TIMES[i][0]) / TIMES[i][2];
+    return 0.05;
   }
-  function stopFrom(p) {                                // the next stop after p (null at the end)
-    for (var i = 0; i < STOPS.length; i++) if (STOPS[i][0] > p + EPS) return STOPS[i][0];
-    return null;
-  }
-  function show() {                                     // state of the buttons and of the arrow that asks for the next scroll
-    var run = moving || auto || !!waitT, end = P >= P_STOP - EPS, k = 0;
-    STOPS.forEach(function (s, i) { if (P >= s[0] - EPS) k = i; });
-    var at = P <= EPS ? 0 : P >= STOPS[k][0] - EPS && P <= STOPS[k][0] + EPS ? k : k + 1;   // the stop we are at, or on the way to
+  function running() { return moving || !!waitT; }
+  function show() {                                     // state of the buttons and of the step list
+    var run = running(), end = P >= P_STOP - EPS, k = -1;
+    STEPS.forEach(function (a, i) { if (P >= a - EPS) k = i; });
     stepBtns.forEach(function (b, i) {
-      var on = at >= STEPS[i][1] && at <= STEPS[i][2];
-      b.classList.toggle("is-active", on); b.classList.toggle("is-done", at > STEPS[i][2]);
-      if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      b.classList.toggle("is-active", i === k); b.classList.toggle("is-done", i < k);
+      if (i === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
-    box.setAttribute("data-step", k);
+    box.setAttribute("data-step", k + 1);
     box.classList.toggle("is-running", run);
-    box.classList.toggle("is-skipping", skipping);
-    box.classList.toggle("is-waiting", !run && P > EPS && !end);
     play.setAttribute("aria-pressed", run ? "true" : "false");
     play.textContent = run ? "❚❚ Pause" : end ? "↺ Replay" : "▶ Play";
   }
   function setP(p) { P = p; apply(); show(); if (dirty) ask(); }
-  function halt() { moving = auto = rewinding = skipping = false; if (waitT) clearTimeout(waitT); waitT = null; until = 0; tEnd = performance.now(); show(); }
-  function go(to) {
+  function halt() { moving = false; if (waitT) clearTimeout(waitT); waitT = null; show(); }
+  function wait(sec) { waitT = setTimeout(function () { waitT = null; go(); }, sec * 1000); show(); }
+  function go() {                                       // on to the slide show
     if (waitT) clearTimeout(waitT);
-    waitT = null; goal = to; fast = 1; stall = 0; rewinding = skipping = skipped = false; tGo = performance.now(); started = true;
-    if (still) { setP(goal); arrive(); return; }        // reduced motion: straight to the stop
+    waitT = null; stall = 0; tGo = performance.now(); started = true;
+    if (still) {
+      var nx = STILLS.filter(function (a) { return a > P + EPS; });
+      if (nx.length) { setP(nx[0]); if (nx.length > 1) wait(4); else show(); }
+      return;
+    }
     if (!moving) { moving = true; lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
-    show();
-  }
-  function arrive() {
-    var nx = stopFrom(P), w = 0;
-    skipped = skipping; moving = skipping = false; tEnd = performance.now();
-    if ((auto || P < until - EPS) && nx !== null) {
-      STOPS.forEach(function (s) { if (Math.abs(s[0] - P) < EPS) w = s[1]; });
-      waitT = setTimeout(function () { waitT = null; if (auto || until) go(nx); }, w * 1000);
-    } else { auto = false; until = 0; }
     show();
   }
   function tick(now) {
     if (!moving) return;
     if (!lastT) lastT = now;
-    var dt = Math.min(0.1, (now - lastT) / 1000), left = goal - P;
+    var dt = Math.min(0.1, (now - lastT) / 1000), left = P_STOP - P;
     lastT = now;
-    if (skipping) {                                     // the whole title area in about 2 s, with the frames that are there
-      setP(Math.min(goal, P + 0.8 * dt));
-    } else {
-      var v = speed(P) * fast;
-      v *= Math.min(1, 0.2 + (now - tGo) / 300, 0.15 + left / (v * 0.3));   // soft start and end
-      var nx = left <= v * dt + EPS ? goal : P + v * dt, f = Math.round(frameAt(nx)), n = nearestLoaded(f);
-      if (dt && Math.abs(n - f) > 3 && stall < 2) { stall += dt; pump(); }   // slow network: wait for the frames, but never longer than 2 s in a row
-      else { if (Math.abs(n - f) <= 3) stall = 0; setP(nx); }
-    }
-    if (P === goal) { arrive(); return; }
+    var v = speed(P);
+    v *= Math.min(1, 0.2 + (now - tGo) / 300, 0.15 + left / (v * 0.3));   // soft start and end
+    var nx = left <= v * dt + EPS ? P_STOP : P + v * dt, f = Math.round(frameAt(nx)), n = nearestLoaded(f);
+    if (dt && Math.abs(n - f) > 3 && stall < 2) { stall += dt; pump(); }   // slow network: wait for the frames, but never longer than 2 s in a row
+    else { if (Math.abs(n - f) <= 3) stall = 0; setP(nx); }
+    if (P === P_STOP) { moving = false; show(); return; }
     raf = requestAnimationFrame(tick);
   }
-  function down(wheel) {                                // one scroll down
-    var now = performance.now(), was = auto;
-    auto = false; until = 0;                            // Play goes on only to the end of its step
-    if (moving) { if (!was && now - tGo > 1200) fast = 2.5; show(); return; }   // scrolling on during a step: hurry it up
-    if (wheel && !waitT && now - tEnd < 350) return;
-    var to = stopFrom(P);
-    if (to !== null) go(to);
-  }
-  var s0 = 0;
-  function sustain(now, anew) {                         // called while one scroll down goes on (anew: it starts here): 2 s of it mean "skip this"
-    if (anew) s0 = now;
-    if (now - s0 < 2000 || skipping || P >= P_STOP - EPS) return;
-    auto = false; until = 0; go(P_STOP);
-    if (moving) { skipping = true; show(); }
-  }
-  // scrolling up: px of scroll -> progress, followed smoothly; about 6000 px bring the slide show back to the title, in 4 s at least
-  function rewind(px) {
-    var from = rewinding ? goal : P;
-    if (!rewinding) { halt(); rewinding = true; started = true; lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(back); }
-    goal = Math.max(0, Math.min(P_STOP, from - px * P_STOP / 6000));
-    goal = Math.max(goal, P - 0.18);                    // it stops soon after the scroll does
-  }
-  function back(now) {
-    if (!rewinding) return;
-    var dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016, to = goal < P_IN ? 0 : goal;   // no rest halfway into the title
-    lastT = now;
-    var nx = still ? to : Math.max(P - 0.36 * dt, P + (to - P) * (1 - Math.exp(-10 * dt)));
-    if (Math.abs(to - nx) < 0.002) { nx = to; rewinding = false; }
-    setP(nx);
-    if (rewinding) raf = requestAnimationFrame(back);
-  }
-  function canDown() { return P < P_STOP - EPS; }
-  function atTop() { return window.scrollY <= 1; }      // the steps only take the scroll while the title area fills the screen
-
-  // wheel and trackpad: events closer than 160 ms belong to one gesture (a trackpad keeps sending them for about a second after the fingers left)
-  var wT = -1e9, wAvg = 0, wDir = 0, wUsed = false;
-  window.addEventListener("wheel", function (e) {
-    if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-    var now = e.timeStamp, d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1), dir = e.deltaY > 0 ? 1 : -1;
-    if (dir < 0) {                                      // up: rewind (a scroll that comes up from the page simply goes on into it)
-      if (!atTop() || P <= EPS) { wDir = dir; return; }
-      if (e.cancelable) e.preventDefault();
-      if (moving && d < 8) return;                      // a finger lifting off, not a scroll
-      wDir = dir; rewind(d);
-      return;
-    }
-    var fresh = dir !== wDir || now - wT > 160 || (d > 40 && d > 2 * wAvg) || (!moving && !auto && d > 20 && now - Math.max(tEnd, tGo) > (skipped ? 400 : 900) && wUsed === "step");
-    var anew = dir !== wDir || now - wT > 160 || (d > 40 && d > 3 * wAvg);   // the fingers were put down again: another scroll, however soon it follows
-    wAvg = fresh ? d : 0.7 * wAvg + 0.3 * d; wT = now; wDir = dir;
-    if (fresh) wUsed = false;
-    if (!atTop()) { wUsed = "page"; return; }           // this gesture scrolls the page
-    if (wUsed === "page") return;
-    if (wUsed === "step" || canDown()) {
-      if (e.cancelable) e.preventDefault();
-      if (!wUsed) { wUsed = "step"; down(true); }
-      if (d >= 10) sustain(now, anew);                  // the last faint events of a trackpad do not count
-    }
-  }, { passive: false });
-
-  // touch: one swipe up, one step; a finger moving down pulls the title area back with it
-  var ty = 0, tx = 0, tMode = "", tV = 0, tT = 0;
-  window.addEventListener("touchstart", function (e) {
-    var t = e.touches[0];
-    tMode = e.touches.length > 1 || !atTop() ? "page" : "";
-    ty = t.clientY; tx = t.clientX;
-  }, { passive: true });
-  window.addEventListener("touchmove", function (e) {
-    if (tMode === "page") return;
-    if (e.touches.length > 1) { tMode = "page"; return; }
-    var y = e.touches[0].clientY, dy = ty - y, dx = tx - e.touches[0].clientX, now = performance.now();
-    if (!tMode) {
-      if (!dy && !dx) return;
-      if (Math.abs(dx) > Math.abs(dy) || !(dy > 0 ? canDown() : P > EPS)) { tMode = "page"; return; }
-      tMode = dy > 0 ? "hold" : "back"; tV = 0; tT = now;
-    }
-    if (e.cancelable) e.preventDefault();
-    if (tMode === "back") {
-      tV = 0.6 * tV + 0.4 * (y - ty) / Math.max(1, now - tT); tT = now; ty = y;   // px per ms
-      rewind(-dy * 1.6);
-      return;
-    }
-    if (tMode === "hold" && dy > 24) { tMode = "done"; down(false); }
-  }, { passive: false });
-  window.addEventListener("touchend", function () {     // a flick goes on after the finger
-    if (tMode === "back" && tV > 0.3 && performance.now() - tT < 80) rewind(tV * 400);
-    tMode = "page";
-  }, { passive: true });
-
-  window.addEventListener("keydown", function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || !atTop()) return;
-    var sp = e.key === " " || e.key === "Spacebar", dn = e.key === "ArrowDown" || e.key === "PageDown" || (sp && !e.shiftKey), up = e.key === "ArrowUp" ? 120 : e.key === "PageUp" || (sp && e.shiftKey) ? 500 : 0;
-    if (!(dn ? canDown() : up && P > EPS) || (e.target.closest && e.target.closest("input, textarea, select" + (sp ? ", button, a" : "")))) return;
-    e.preventDefault();
-    if (up) { rewind(up); return; }
-    if (!e.repeat) down(false);
-    sustain(performance.now(), !e.repeat);              // a key held down
-  });
+  function toSlides() { halt(); setP(P_STOP); }
 
   play.addEventListener("click", function () {
-    if (moving || auto || waitT) { halt(); return; }
+    begun = true; held = false;
+    if (running()) { halt(); return; }
     if (P >= P_STOP - EPS) setP(0);                      // replay from the title
-    auto = true; go(stopFrom(P));
+    if (P <= EPS) wait(1); else go();
   });
-  stepBtns.forEach(function (b, i) {                    // play the chosen step from its start
-    b.addEventListener("click", function () {
-      halt(); started = true; setP(STEPS[i][0]);
-      until = STOPS[STEPS[i][2]][0]; go(STOPS[STEPS[i][1]][0]);
-    });
+  skip.addEventListener("click", function () { begun = true; toSlides(); });
+  stepBtns.forEach(function (b, i) {                    // go on from the start of the chosen step
+    b.addEventListener("click", function () { begun = true; halt(); started = true; setP(STEPS[i]); go(); });
   });
-  Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'), function (a) {   // leaving by a link stops the steps; "Top" also goes back to the title
-    a.addEventListener("click", function () {
-      if (moving || auto || rewinding) halt();
-      if (a.getAttribute("href") === "#top") setP(0), show();
-    });
-  });
+
+  // ---------- starts by itself once the first picture is there; pauses while less than a third of it is in view; who has scrolled past it finds the slide show on coming back ----------
+  var begun = false, held = false;
+  function begin() {
+    if (begun) return;
+    begun = true;
+    if (still) toSlides(); else wait(T_TITLE);
+  }
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) {
+    var e = es[es.length - 1];
+    if (e.intersectionRatio < 0.01) { begun = true; held = false; if (P < P_STOP - EPS) toSlides(); }
+    else if (e.intersectionRatio < 0.33) { if (running()) { halt(); held = true; } }
+    else if (held) { held = false; if (P <= EPS) wait(1); else if (P < P_STOP - EPS) go(); }
+  }, { threshold: [0, 0.01, 0.33] }).observe(pin);
   layout(); pump(); update(); show();
+  if (ours.complete) begin(); else { ours.addEventListener("load", begin); setTimeout(begin, 4000); }
 
 })();
