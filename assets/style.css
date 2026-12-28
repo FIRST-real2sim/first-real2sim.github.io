@@ -284,13 +284,12 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .carousel .quad-cell:not(.pos-c):hover { opacity: 0.6; }
 .carousel .quad-cell:not(.pos-c) .tag { font-size: 11px; }
 @media (max-width: 700px) { .carousel .quad-cell:not(.pos-c) .tag { display: none; } }   /* the side clips are narrower than their names there: the names made the page wider than the screen */
-.car-btn { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9); color: var(--ink); cursor: pointer; box-shadow: 0 2px 12px rgba(21, 39, 49, 0.28); backdrop-filter: blur(4px); transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease; }
-.car-btn:hover, .car-btn:focus-visible { background: #fff; color: var(--accent); transform: scale(1.08); outline: none; }
-.car-btn:active { transform: scale(0.96); }
-.car-btn:focus-visible { box-shadow: 0 0 0 3px var(--accent), 0 2px 12px rgba(21, 39, 49, 0.28); }
-.car-btn.prev { left: 12px; }
-.car-btn.next { right: 12px; }
+/* two clips: the large one keeps its side, the other waits small and faded on the other side */
+.carousel.two { aspect-ratio: 2.37 / 1; }
+.carousel.two .quad-cell.pos-c { left: 0; width: 75%; }
+.carousel.two .quad-cell.pos-l + .pos-c { left: 25%; }
+.carousel.two .quad-cell.pos-l { left: 0; width: 23%; }
+.carousel.two .quad-cell.pos-r { left: 77%; width: 23%; }
 [data-ov] { cursor: pointer; }
 [data-ov]:fullscreen { cursor: default; }
 /* fullscreen: the clip together with its playback bar */
@@ -304,7 +303,7 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .fs-wrap:fullscreen > .compare-grid .cmp-cell.big { grid-row: 1 / span 2; grid-column: auto; }
 .fs-wrap.fs-169:fullscreen > .quad, .fs-wrap.fs-169:fullscreen > .grid-video, .fs-wrap.fs-169:fullscreen > .playbar { max-width: calc(var(--avail) * 16 / 9); }
 .fs-wrap.fs-car:fullscreen > .carousel, .fs-wrap.fs-car:fullscreen > .playbar { max-width: calc(var(--avail) * 2.86); }
-[data-clips] .fs-169 .media { aspect-ratio: 16 / 9; }
+.fs-wrap.fs-two:fullscreen > .carousel, .fs-wrap.fs-two:fullscreen > .playbar { max-width: calc(var(--avail) * 2.37); }
 
 /* ---- authors · links · citation (public page) ---- */
 .authors { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 22px 0 0; font-size: 1.12rem; font-weight: 600; color: var(--ink); }

@@ -402,35 +402,31 @@
     })();
   });
 
-  // ---------- VR: one clip at a time, changed with the arrows on the clip, with a playback bar below it ----------
+  // ---------- VR: two clips, the chosen one large, the other small and faded beside it; each has its own length, the playback bar follows the large one ----------
   Array.prototype.forEach.call(document.querySelectorAll("[data-clips]"), function (box) {
-    var v = box.querySelector("[data-clip]"), bar = box.querySelector(".playbar");
-    if (!v || !bar) return;
+    var cells = Array.prototype.slice.call(box.querySelectorAll(".quad-cell")), vs = cells.map(function (c) { return c.querySelector("video"); }), bar = box.querySelector(".playbar");
+    if (!vs.length || !bar) return;
     var track = bar.querySelector("[data-pb-track]"), fill = bar.querySelector("[data-pb-fill]"), knob = bar.querySelector("[data-pb-knob]"), tog = bar.querySelector("[data-pb-toggle]"), out = bar.querySelector("[data-pb-time]");
-    auto(v);
-    function play() { v._userPaused = false; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-    function toggle() { if (v.paused) play(); else { v._userPaused = true; v.pause(); } }
-    var items = Array.prototype.slice.call(box.querySelectorAll("[data-items] li")), name = box.querySelector("[data-clip-name]"), cur = 0;
-    function go(i) {
-      cur = (i + items.length) % items.length;
-      name.textContent = items[cur].textContent;
-      v.src = items[cur].getAttribute("data-src");
-      v.load();
-      play();
+    var v = vs[0], userPaused = false, onscreen = false, seeking = false;
+    function sync() { vs.forEach(function (x) { if (onscreen && !userPaused && !(seeking && x === v)) { var p = x.play(); if (p && p.catch) p.catch(function () {}); } else x.pause(); }); }
+    function toggle() { userPaused = !v.paused; sync(); }
+    function place() {
+      cells.forEach(function (c, i) { var d = i - vs.indexOf(v); c.classList.toggle("pos-c", d === 0); c.classList.toggle("pos-l", d < 0); c.classList.toggle("pos-r", d > 0); });
     }
-    var prev = box.querySelector("[data-car-prev]"), next = box.querySelector("[data-car-next]");
-    if (prev) prev.addEventListener("click", function () { go(cur - 1); });
-    if (next) next.addEventListener("click", function () { go(cur + 1); });
+    function go(x) { v = x; if (v.readyState > 0) v.currentTime = 0; userPaused = false; place(); sync(); }   // the chosen clip plays from its start
+    vs.forEach(function (x) { x.addEventListener("click", function () { if (x === v) toggle(); else go(x); }); });
+    place();
+    whenNear(box, function () { vs.forEach(function (x) { x.preload = "auto"; x.load(); }); sync(); });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { onscreen = es[es.length - 1].isIntersecting; sync(); }, { threshold: 0.15 }).observe(box);
+    else { onscreen = true; sync(); }
     tog.addEventListener("click", toggle);
-    v.addEventListener("click", toggle);
     function seek(e) {
       var r = track.getBoundingClientRect(), d = v.duration;
       if (d > 0) v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (d - 0.05);
     }
-    var seeking = false, wasPlaying = false;
-    track.addEventListener("pointerdown", function (e) { seeking = true; wasPlaying = !v.paused; v.pause(); track.setPointerCapture(e.pointerId); seek(e); });
+    track.addEventListener("pointerdown", function (e) { seeking = true; sync(); track.setPointerCapture(e.pointerId); seek(e); });
     track.addEventListener("pointermove", function (e) { if (seeking) seek(e); });
-    var end = function () { if (!seeking) return; seeking = false; if (wasPlaying) play(); };
+    var end = function () { if (seeking) { seeking = false; sync(); } };
     track.addEventListener("pointerup", end); track.addEventListener("pointercancel", end);
     track.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
