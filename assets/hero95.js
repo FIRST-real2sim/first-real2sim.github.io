@@ -14,7 +14,7 @@
   var ov = box.querySelector("[data-ov]"), octx = ov.getContext("2d"), fly = box.querySelector("[data-fly]");
   var ours = box.querySelector("[data-ours]"), photo = box.querySelector("[data-photo]"), title = box.querySelector("[data-title]"), cue = box.querySelector("[data-cue]");
   var split = box.querySelector("[data-split]"), knob = box.querySelector("[data-knob]");
-  var inst = box.querySelector("[data-inst]"), splitR = box.querySelector("[data-split-r]"), endCap = box.querySelector("[data-end-cap]");
+  var inst = box.querySelector("[data-inst]");
   var viewBtns = Array.prototype.slice.call(box.querySelectorAll("[data-view]")), instOn = false;
   var stage = box.querySelector("[data-slides]"), clock = box.querySelector("[data-clock]");
   var beats = Array.prototype.slice.call(box.querySelectorAll(".beat"));
@@ -109,6 +109,7 @@
     stage.style.left = (ox + (W - EB[0]) / 2 * sc) + "px"; stage.style.top = (oy + (H - EB[1]) / 2 * sc) + "px";
     stage.style.width = (EB[0] * sc) + "px"; stage.style.height = (EB[1] * sc) + "px";
     [cv, ov].forEach(function (c) { var w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } });
+    stepsB = steps.offsetTop + steps.offsetHeight + 12;
     dirty = true;
   }
   function project(g, p) {                             // world point -> CSS pixels on the screen (null behind the camera)
@@ -130,18 +131,19 @@
   }
   var cards = D.cards.map(function (c) { return { d: c, el: mkCard("assets/hero95d/cards/" + c.photo.replace(/\.JPG$/i, "") + ".webp", "photo") }; });
   var thumbs = D.thumbs.map(function (t) { return { d: t, el: mkCard("assets/hero95d/thumbs/" + t.name + ".webp", "obj", t.label) }; });
-  function slot(list, i, side, wcard, hcard) {         // place in the side column (left or right), spread over the height
-    var mine = list.filter(function (x) { return x.d.side === side; }), j = mine.indexOf(list[i]), n = mine.length;
-    var top = 64, bottom = ch - (view === DP ? 150 : 90), step = n > 1 ? (bottom - top - hcard) / (n - 1) : 0;
-    var x = side === "left" ? 14 : cw - 14 - wcard;
-    return [x, top + j * Math.min(step, hcard + 10) + (n > 1 && step < hcard + 10 ? 0 : (bottom - top - n * (hcard + 10)) / 2 * 0)];
+  var steps = box.querySelector("[data-steps]"), stepBtns = Array.prototype.slice.call(steps.querySelectorAll("button")), stepsB = 64;   // bottom of the step list
+  function slot(list, i, side, wcard, hcard, cols) {   // the same place on the left and on the right edge, both below the step list
+    var mine = list.filter(function (x) { return x.d.side === side; }), j = mine.indexOf(list[i]), rows = Math.ceil(mine.length / cols);
+    var step = rows > 1 ? Math.min(hcard + 8, (cardsB() - stepsB - hcard) / (rows - 1)) : 0, dx = 14 + (j % cols) * (wcard + 8);
+    return [side === "left" ? dx : cw - dx - wcard, stepsB + Math.floor(j / cols) * step];
   }
-  function placeCards(list, g, shot, wcard, hcard, target) {
+  function cardsB() { return ch - (view === DP ? 150 : 90); }   // the cards end here, above the caption
+  function placeCards(list, g, shot, wcard, hcard, cols, target) {
     var s = SH[shot], show0 = s.g0 - 10;
     list.forEach(function (c, i) {
       var d = c.d, el = c.el;
       if (g < show0 || g >= d.g_hit) { el.style.opacity = 0; el.style.visibility = "hidden"; return; }
-      var xy = slot(list, i, d.side, wcard, hcard), slide = sm((g - show0) / 8), dx = (1 - slide) * (d.side === "left" ? -wcard - 30 : wcard + 30);
+      var xy = slot(list, i, d.side, wcard, hcard, cols), slide = sm((g - show0) / 8), dx = (1 - slide) * (d.side === "left" ? -1 : 1) * cols * (wcard + 30);
       var x = xy[0] + dx, y = xy[1], k = 1, a = slide;
       if (g > d.g_in) {
         var u = sm((g - d.g_in) / (d.g_hit - d.g_in)), tg = target(d, g) || [cw / 2, ch / 2];
@@ -163,13 +165,13 @@
     if (octx.roundRect) octx.roundRect(x, y - h / 2, w, h, h / 2); else octx.rect(x, y - h / 2, w, h);
     octx.fill(); octx.fillStyle = fg; octx.textBaseline = "middle"; octx.fillText(text, x + 5, y + 0.5); octx.globalAlpha = 1;
   }
-  // upright screens are too narrow for every text: keep the names, then the relations, that do not cover one another in the middle of the shot
-  var sgKeep = null, sgKeepAt = "";
+  // keep the names, then the relations, that do not cover one another in the middle of the shot
+  var sgKeep = null, sgKeepAt = "", F_NAME = 16, F_REL = 13;
+  function font(w, px) { octx.font = w + " " + px + "px Inter, system-ui, sans-serif"; }
   function pickTexts() {
-    var at = view === DP ? cw + "x" + ch : "all";
+    var at = cw + "x" + ch;
     if (at === sgKeepAt) return;
-    sgKeepAt = at; sgKeep = null;
-    if (view !== DP) return;
+    sgKeepAt = at; F_NAME = cw < 760 ? 13 : 16; F_REL = cw < 760 ? 11.5 : 13;
     var gm = (SH.sg.g0 + SH.sg.g1) / 2, put = [], keep = { n: {}, e: {} };
     function fits(x, y, w, h) {
       if (x < 4 || x + w > cw - 4) return false;
@@ -179,16 +181,16 @@
     D.sg.nodes.forEach(function (n) {
       var p = project(gm, n.p);
       if (!p || !n.big || n.kind === "wall") return;
-      octx.font = "600 12px Inter, system-ui, sans-serif";
-      if (fits(p[0] - 9, p[1] - 11, octx.measureText(n.name).width + 32, 22)) keep.n[n.id] = 1;
+      font(600, F_NAME);
+      if (fits(p[0] - 9, p[1] - F_NAME / 2 - 5, octx.measureText(n.name).width + 32, F_NAME + 10)) keep.n[n.id] = 1;
     });
     D.sg.edges.forEach(function (e, i) {
       var p = project(gm, nodeById[e.a].p), q = project(gm, nodeById[e.b].p);
       if (!p || !q || !keep.n[e.a]) return;
-      octx.font = "500 10.5px Inter, system-ui, sans-serif";
+      font(600, F_REL);
       var w = octx.measureText(e.rel).width + 14;
       [0.5, 0.35, 0.65, 0.22, 0.78].some(function (u) {   // the first free place along the edge
-        return fits(p[0] + (q[0] - p[0]) * u - w / 2, p[1] + (q[1] - p[1]) * u - 10, w, 20) && (keep.e[i] = u);
+        return fits(p[0] + (q[0] - p[0]) * u - w / 2, p[1] + (q[1] - p[1]) * u - F_REL / 2 - 5, w, F_REL + 10) && (keep.e[i] = u);
       });
     });
     sgKeep = keep;
@@ -209,9 +211,9 @@
     D.sg.edges.forEach(function (e, i) {                // relation on the edge (only where the child carries a name, to keep it readable)
       var p = pos[e.a], q = pos[e.b], n = nodeById[e.a];
       if (!p || !q || !n.big || n.kind !== "object" || (sgKeep && !sgKeep.e[i])) return;
-      octx.font = "500 10.5px Inter, system-ui, sans-serif";
+      font(600, F_REL);
       var t = e.rel, w = octx.measureText(t).width + 8, u = sgKeep ? sgKeep.e[i] : 0.5;
-      pill(p[0] + (q[0] - p[0]) * u - w / 2, p[1] + (q[1] - p[1]) * u, t, 10.5, "rgba(255,255,255,0.86)", "#3b4a53", a * sm((g - s.g0 - 8) / 8));
+      pill(p[0] + (q[0] - p[0]) * u - w / 2, p[1] + (q[1] - p[1]) * u, t, F_REL, "rgba(255,255,255,0.86)", "#3b4a53", a * sm((g - s.g0 - 8) / 8));
     });
     D.sg.nodes.forEach(function (n) {
       var p = pos[n.id];
@@ -223,7 +225,7 @@
     D.sg.nodes.forEach(function (n) {
       var p = pos[n.id];
       if (!p || !n.big || n.kind === "wall" || (sgKeep && !sgKeep.n[n.id])) return;
-      pill(p[0] + 10, p[1], n.name, 12, "rgba(255,255,255,0.94)", "#152731", a);
+      pill(p[0] + 10, p[1], n.name, F_NAME, "rgba(255,255,255,0.94)", "#152731", a);
     });
   }
 
@@ -242,16 +244,13 @@
     b.addEventListener("click", function () {
       instOn = b.getAttribute("data-view") === "inst";
       viewBtns.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
-      splitR.textContent = instOn ? "Ours · instances" : "Ours · Isaac Sim render";
-      endCap.textContent = instOn ? "Real photo on the left, every object and background plane of our reconstruction in its own color on the right."
-                                  : "Real photo on the left, our reconstruction rendered in Isaac Sim on the right.";
       dirty = true; ask();
     });
   });
 
   // ---------- slide show of the ten scenes (current one large in the middle, neighbours small and faint at the sides) ----------
   var slides = Array.prototype.slice.call(stage.querySelectorAll(".hero-slide")), NS = slides.length, slCur = 0, slOn = false, slTimer = null, slVisible = true;
-  var slState = box.querySelector("[data-slides-state]"), slName = box.querySelector("[data-hero-name]"), dotBox = box.querySelector("[data-hero-dots]"), dots = [];
+  var slName = box.querySelector("[data-hero-name]"), dotBox = box.querySelector("[data-hero-dots]"), dots = [];
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function slLayout() {
     slides.forEach(function (s, i) {
@@ -262,7 +261,6 @@
     });
     dots.forEach(function (b, i) { b.classList.toggle("is-active", i === slCur); });
     slName.textContent = slides[slCur].getAttribute("data-name");
-    slState.textContent = slides[slCur].getAttribute("data-state");   // every slide (95d included: the end shot runs the simulation to 10 s) shows the scene after 10 s of simulation
   }
   function slRestart() {
     if (slTimer) clearInterval(slTimer);
@@ -314,7 +312,7 @@
     beats.forEach(function (b) { b.classList.toggle("on", p >= +b.getAttribute("data-a") && p < +b.getAttribute("data-b")); });
     var oi = Math.round(g) - D.opt.g0, ot = p >= P_OP && p < P_FI && oi >= 0 && oi < D.opt.n ? D.opt.t[oi] : null;   // simulation clock
     clock.classList.toggle("on", ot !== null);
-    if (ot !== null) clock.textContent = "t = " + ot.toFixed(1) + " s";
+    if (ot !== null) clock.textContent = "Gravity on · " + ot.toFixed(1) + " s";
     // our render at both ends, the frames in between
     var oa = p < P_IN ? 1 - sm(seg(p, P_OUT0, P_IN)) : sm(seg(p, P_END, P_END + 0.015)) * (1 - sm(seg(p, P_PB, P_PB + 0.004)));
     ours.style.opacity = oa.toFixed(3);
@@ -341,9 +339,10 @@
       if (sgOn) drawSG(g);
       dirty = n !== gi;
     }
-    var wc = Math.max(96, Math.min(200, cw * 0.13)), wt = Math.max(84, Math.min(150, cw * 0.1));
-    placeCards(cards, g, "sem", wc, wc * 2 / 3, function () { return [cw / 2, ch / 2]; });
-    placeCards(thumbs, g, "gen", wt, wt, function (d, gg) { return project(gg, d.center); });
+    var room = cardsB() - stepsB, two = cw >= 760;       // sizes at which the cards of a side do not cover one another (five photos; seven objects, in two columns where there is room)
+    var wc = Math.max(70, Math.min(200, cw * 0.13, (room - 32) / 5 * 1.5)), wt = two ? Math.max(60, Math.min(150, cw * 0.1, (room - 24) / 4 - 28)) : Math.max(84, cw * 0.1);
+    placeCards(cards, g, "sem", wc, wc * 2 / 3, 1, function () { return [cw / 2, ch / 2]; });
+    placeCards(thumbs, g, "gen", wt, wt + 28, two ? 2 : 1, function (d, gg) { return project(gg, d.center); });
   }
   function update() { queued = false; apply(); if (dirty) ask(); }
   function ask() { if (!queued) { queued = true; requestAnimationFrame(update); } }
@@ -352,23 +351,31 @@
   // ---------- steps: one scroll down (wheel, swipe, key) plays up to the next stop; Play runs through all of them ----------
   // one scroll down that goes on for 2 s without a break skips to the slide show; scrolling up is not cut into steps: it rewinds as far as the scroll goes
   // stops: [progress, seconds Play waits there]
-  var STOPS = [[0, 0], [0.202, 0.7], [0.352, 0.7], [0.455, 0.9], [0.632, 0.7], [0.788, 0.9], [0.974, 0.9], [1.25, 3.5], [P_STOP, 0]];
+  var STOPS = [[0, 0], [0.202, 0.6], [0.352, 0.6], [0.455, 1], [0.632, 0.6], [0.788, 0.5], [0.974, 0.8], [1.25, 2.5], [P_STOP, 0]];
+  // step list: [progress where the step starts, first stop, last stop]; "Optimization" holds two stops (before and after)
+  var STEPS = [[0.06, 1, 1], [0.216, 2, 2], [0.356, 3, 3], [0.48, 4, 4], [P_OP, 5, 6], [P_FI, 7, 7], [P_WIPE, 8, 8]];
   var play = box.querySelector("[data-play]"), EPS = 1e-4;
-  var goal = 0, moving = false, rewinding = false, skipping = false, skipped = false, auto = false, fast = 1, lastT = 0, tGo = 0, tEnd = -1e9, stall = 0, waitT = null, raf = 0;
+  var goal = 0, moving = false, rewinding = false, skipping = false, skipped = false, auto = false, fast = 1, lastT = 0, tGo = 0, tEnd = -1e9, stall = 0, waitT = null, raf = 0, until = 0;   // until: a chosen step goes on to here
   function speed(p) {                                   // progress per second
-    if (p < 0.06) return 0.05;
-    if (p >= P_OP && p < P_FI) return (P_FI - P_OP) / 13;   // 13 s, so that objects fall at real speed at first
+    if (p < 0.06) return 0.06;
+    if (p >= P_OP && p < P_FI) return (P_FI - P_OP) / 9;
     if (p >= P_CMP + 0.03 && p < P_WIPE) return 0.2;    // nothing moves here
-    if (p >= P_PB && p < P_SL) return 0.04;
-    return 0.066;
+    if (p >= P_PB && p < P_SL) return 0.06;
+    return 0.09;
   }
   function stopFrom(p) {                                // the next stop after p (null at the end)
     for (var i = 0; i < STOPS.length; i++) if (STOPS[i][0] > p + EPS) return STOPS[i][0];
     return null;
   }
   function show() {                                     // state of the buttons and of the arrow that asks for the next scroll
-    var run = moving || auto, end = P >= P_STOP - EPS, k = 0;
+    var run = moving || auto || !!waitT, end = P >= P_STOP - EPS, k = 0;
     STOPS.forEach(function (s, i) { if (P >= s[0] - EPS) k = i; });
+    var at = P <= EPS ? 0 : P >= STOPS[k][0] - EPS && P <= STOPS[k][0] + EPS ? k : k + 1;   // the stop we are at, or on the way to
+    stepBtns.forEach(function (b, i) {
+      var on = at >= STEPS[i][1] && at <= STEPS[i][2];
+      b.classList.toggle("is-active", on); b.classList.toggle("is-done", at > STEPS[i][2]);
+      if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
     box.setAttribute("data-step", k);
     box.classList.toggle("is-running", run);
     box.classList.toggle("is-skipping", skipping);
@@ -376,8 +383,8 @@
     play.setAttribute("aria-pressed", run ? "true" : "false");
     play.textContent = run ? "❚❚ Pause" : end ? "↺ Replay" : "▶ Play";
   }
-  function setP(p) { P = p; apply(); if (dirty) ask(); }
-  function halt() { moving = auto = rewinding = skipping = false; if (waitT) clearTimeout(waitT); waitT = null; tEnd = performance.now(); show(); }
+  function setP(p) { P = p; apply(); show(); if (dirty) ask(); }
+  function halt() { moving = auto = rewinding = skipping = false; if (waitT) clearTimeout(waitT); waitT = null; until = 0; tEnd = performance.now(); show(); }
   function go(to) {
     if (waitT) clearTimeout(waitT);
     waitT = null; goal = to; fast = 1; stall = 0; rewinding = skipping = skipped = false; tGo = performance.now(); started = true;
@@ -388,10 +395,10 @@
   function arrive() {
     var nx = stopFrom(P), w = 0;
     skipped = skipping; moving = skipping = false; tEnd = performance.now();
-    if (auto && nx !== null) {
+    if ((auto || P < until - EPS) && nx !== null) {
       STOPS.forEach(function (s) { if (Math.abs(s[0] - P) < EPS) w = s[1]; });
-      waitT = setTimeout(function () { waitT = null; if (auto) go(nx); }, w * 1000);
-    } else auto = false;
+      waitT = setTimeout(function () { waitT = null; if (auto || until) go(nx); }, w * 1000);
+    } else { auto = false; until = 0; }
     show();
   }
   function tick(now) {
@@ -413,7 +420,7 @@
   }
   function down(wheel) {                                // one scroll down
     var now = performance.now(), was = auto;
-    auto = false;                                       // Play goes on only to the end of its step
+    auto = false; until = 0;                            // Play goes on only to the end of its step
     if (moving) { if (!was && now - tGo > 1200) fast = 2.5; show(); return; }   // scrolling on during a step: hurry it up
     if (wheel && !waitT && now - tEnd < 350) return;
     var to = stopFrom(P);
@@ -423,7 +430,7 @@
   function sustain(now, anew) {                         // called while one scroll down goes on (anew: it starts here): 2 s of it mean "skip this"
     if (anew) s0 = now;
     if (now - s0 < 2000 || skipping || P >= P_STOP - EPS) return;
-    auto = false; go(P_STOP);
+    auto = false; until = 0; go(P_STOP);
     if (moving) { skipping = true; show(); }
   }
   // scrolling up: px of scroll -> progress, followed smoothly; about 6000 px bring the slide show back to the title, in 4 s at least
@@ -439,7 +446,7 @@
     lastT = now;
     var nx = still ? to : Math.max(P - 0.36 * dt, P + (to - P) * (1 - Math.exp(-10 * dt)));
     if (Math.abs(to - nx) < 0.002) { nx = to; rewinding = false; }
-    setP(nx); show();
+    setP(nx);
     if (rewinding) raf = requestAnimationFrame(back);
   }
   function canDown() { return P < P_STOP - EPS; }
@@ -510,9 +517,15 @@
   });
 
   play.addEventListener("click", function () {
-    if (moving || auto) { halt(); return; }
+    if (moving || auto || waitT) { halt(); return; }
     if (P >= P_STOP - EPS) setP(0);                      // replay from the title
     auto = true; go(stopFrom(P));
+  });
+  stepBtns.forEach(function (b, i) {                    // play the chosen step from its start
+    b.addEventListener("click", function () {
+      halt(); started = true; setP(STEPS[i][0]);
+      until = STOPS[STEPS[i][2]][0]; go(STOPS[STEPS[i][1]][0]);
+    });
   });
   Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'), function (a) {   // leaving by a link stops the steps; "Top" also goes back to the title
     a.addEventListener("click", function () {

@@ -456,6 +456,16 @@
     function wire(tab) {                                  // prepare the (fresh) container for the scene of this tab
       var scene = tab.getAttribute("data-scene"), preview = root.querySelector("[data-viewer-preview]"), btn = root.querySelector("[data-viewer-load]");
       if (preview) { preview.src = "assets/video/viewer_" + scene + ".mp4"; auto(preview); }
+      // "Look around" | "Move objects": viewer.js knows one button that switches moving on and off
+      var tool = root.querySelector(".vb-tool"), look = root.querySelector("[data-viewer-look]"), hand = root.querySelector("[data-viewer-hand]"), box = root;
+      tool.addEventListener("click", function (e) {
+        var moving = box.classList.contains("viewer-hand");
+        if (look.contains(e.target) ? !moving : hand.contains(e.target) && moving && e.isTrusted) { e.stopPropagation(); return; }   // already chosen
+        if (look.contains(e.target)) hand.click();
+        look.setAttribute("aria-pressed", look.contains(e.target) ? "true" : "false");
+      }, true);
+      var full = root.querySelector("[data-viewer-full]");
+      full.hidden = !root.querySelector("[data-viewer-stage]").requestFullscreen;   // iPhones have no fullscreen for a page element
       btn.addEventListener("click", function () {
         root.classList.add("viewer-loading");
         handle = window.SceneViewer.mount(root, { base: "assets/viewer/", meta: scene + "_meta.js", onReady: function () {

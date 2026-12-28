@@ -106,4 +106,10 @@
   seg("[data-chart-state]", function (v) { state = v; });
   if (NARROW.addEventListener) NARROW.addEventListener("change", draw);
   draw();
+
+  // ---------- slide show: share of our objects that stay in place after 10 s of gravity (Stable@5, all ten scenes) ----------
+  (function () {
+    var d = D.all;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-stay-pct]"), function (e) { e.textContent = Math.round(parseFloat(d.stable[d.methods.indexOf("Ours")])) + " %"; });
+  })();
 })();
