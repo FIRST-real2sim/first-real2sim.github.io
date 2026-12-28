@@ -455,7 +455,7 @@
     var pristine = root.cloneNode(true), handle = null;
     function wire(tab) {                                  // prepare the (fresh) container for the scene of this tab
       var scene = tab.getAttribute("data-scene"), preview = root.querySelector("[data-viewer-preview]"), btn = root.querySelector("[data-viewer-load]");
-      if (preview) { preview.src = "assets/video/viewer_" + scene + ".mp4"; auto(preview); }
+      if (preview) { preview.src = "assets/video/viewer_" + scene + ".mp4?v=2"; auto(preview); }
       // "Look around" | "Move objects": viewer.js knows one button that switches moving on and off
       var tool = root.querySelector(".vb-tool"), look = root.querySelector("[data-viewer-look]"), hand = root.querySelector("[data-viewer-hand]"), box = root;
       tool.addEventListener("click", function (e) {
