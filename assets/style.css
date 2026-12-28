@@ -314,8 +314,8 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 /* ---- photo vs. render: which method is on the right ---- */
 
 /* ---- title area: pre-rendered frames of the pipeline played by the scroll (assets/hero95.js) ---- */
-.h95 { position: relative; height: 1332svh; background: var(--bg); }
-.h95-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--bg); }
+.h95 { position: relative; height: 100svh; background: var(--bg); }
+.h95-pin { position: relative; height: 100%; overflow: hidden; background: var(--bg); }
 .h95-frame, .h95-ov { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .h95-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .h95-photo { opacity: 0; }
@@ -340,8 +340,10 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .h95-title .link-btn.is-pending { background: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.8); border-color: rgba(255, 255, 255, 0.35); }
 .h95-cue { position: absolute; left: 50%; bottom: 16px; z-index: 4; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: rgba(255, 255, 255, 0.85); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .h95-cue span { width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); animation: cue 1.6s ease-in-out infinite; }
+.h95-more { position: absolute; left: 50%; bottom: clamp(5px, 1.8vh, 18px); z-index: 5; width: 12px; height: 12px; margin-left: -6px; border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent); transform: rotate(45deg); opacity: 0; pointer-events: none; }
+.h95.is-waiting .h95-more { animation: cue 1.6s ease-in-out infinite; }
 @keyframes cue { 0%, 100% { transform: translateY(0) rotate(45deg); opacity: 0.5; } 50% { transform: translateY(5px) rotate(45deg); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .h95-cue span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .h95-cue span { animation: none; } .h95.is-waiting .h95-more { animation: none; opacity: 1; } }
 .h95 .beat { position: absolute; left: 50%; bottom: clamp(22px, 6vh, 60px); z-index: 5; width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 10px 20px; border-radius: 14px;
   background: rgba(255, 255, 255, 0.92); box-shadow: 0 6px 24px rgba(21, 39, 49, 0.12); color: var(--ink); font-size: clamp(15px, 1.7vw, 19px); line-height: 1.4; font-weight: 500; text-align: center;
   opacity: 0; transform: translate(-50%, 14px); transition: opacity 0.35s ease, transform 0.35s ease; pointer-events: none; }
@@ -359,16 +361,23 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .h95-split::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, 0.45); }
 .h95-split .knob { position: absolute; top: 50%; left: var(--x); width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 10px rgba(0, 0, 0, 0.4); cursor: ew-resize; touch-action: none; }
 .h95-split.on .knob { pointer-events: auto; }
-.h95-split .lab { position: absolute; top: 18px; padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.h95-split .lab { position: absolute; top: 76px; padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .h95-split .lab.l { right: calc(100% - var(--x) + 14px); }
 .h95-split .lab.r { left: calc(var(--x) + 14px); }
 
-/* ---- skip button of the title area; "Top" at the head of the section links ---- */
+/* ---- play and skip buttons of the title area; "Top" at the head of the section links ---- */
 .h95-clock { position: absolute; right: 16px; top: 14px; z-index: 5; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
 .h95-clock.on { opacity: 1; }
-.h95-ctl { position: absolute; left: 16px; top: 14px; z-index: 7; display: flex; gap: 8px; }
-.h95-skip, .h95-play { padding: 6px 14px; border: 0; cursor: pointer; line-height: 1.4; border-radius: 999px; background: rgba(21, 39, 49, 0.7); color: #fff; font-size: 13.5px; font-weight: 600; text-decoration: none; }
-.h95-skip:hover, .h95-play:hover, .h95-play[aria-pressed="true"] { background: var(--accent); }
+.h95-ctl { position: absolute; left: 16px; top: 14px; z-index: 7; display: flex; align-items: center; gap: 8px; }
+.h95-play, .h95-skip { padding: 11px 22px; border: 0; border-radius: 999px; box-shadow: 0 4px 18px rgba(8, 20, 30, 0.32); font-size: 16px; font-weight: 600; line-height: 1.4; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background 0.2s; }
+.h95-play { background: var(--accent); color: #fff; }
+.h95-play:hover { background: #14608a; }
+.h95-skip { background: #fff; color: var(--ink); }
+.h95-skip:hover { background: #d9effb; }
+.h95.at-top .h95-play:not([aria-pressed="true"]) { animation: ring 1.8s ease-out infinite; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(143, 208, 255, 0.85); } 70%, 100% { box-shadow: 0 0 0 18px rgba(143, 208, 255, 0); } }
+@media (prefers-reduced-motion: reduce) { .h95.at-top .h95-play:not([aria-pressed="true"]) { animation: none; } }
+@media (max-width: 700px) { .h95-play, .h95-skip { padding: 10px 17px; font-size: 15px; } .h95-clock { top: 68px; } }
 .toc a.toc-top { color: var(--muted); }
 @media (min-width: 1360px) { .toc a.toc-top { margin-bottom: 6px; } }
 
@@ -388,7 +397,6 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
   .h95-slides .hero-slide[data-pos="1"] { transform: translateY(80%) scale(0.5); }
   .h95-slides .hero-slide[data-pos="-2"] { transform: translateY(-140%) scale(0.36); }
   .h95-slides .hero-slide[data-pos="2"] { transform: translateY(140%) scale(0.36); }
-  .h95-split .lab { top: 62px; }
 }
 .h95-meta { z-index: 6; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
 .h95.in-slides .h95-meta { opacity: 1; visibility: visible; }

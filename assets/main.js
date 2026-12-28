@@ -21,6 +21,35 @@
     near.observe(el);
   }
 
+  // ---------- keep the reading position when the window is resized (the text reflows, so the same scroll offset would show another part) ----------
+  (function () {
+    var LINE = 90, els = Array.prototype.slice.call(document.querySelectorAll("header, section, section > *, section > * > *"));
+    var at = null, w0 = window.innerWidth, h0 = window.innerHeight, tSave = null, tDone = null;
+    var fine = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;   // on phones the address bar changes the height while scrolling: only the width counts there
+    function save() {                                    // the innermost block under a line near the top of the window, and how far down that block the line is
+      tSave = null; at = null;
+      if (window.scrollY <= 1) return;
+      var best = null;
+      els.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.height && r.top <= LINE && r.bottom > LINE && (!best || r.height <= best.h)) best = { e: e, h: r.height, u: (LINE - r.top) / r.height }; });
+      at = best;
+    }
+    function restore() {
+      if (!at) return;
+      var r = at.e.getBoundingClientRect(), d = r.top + at.u * r.height - LINE;
+      if (Math.abs(d) >= 1) window.scrollTo({ top: window.scrollY + d, behavior: "instant" });
+    }
+    window.addEventListener("scroll", function () { if (tDone) return; if (tSave) clearTimeout(tSave); tSave = setTimeout(save, 80); }, { passive: true });
+    window.addEventListener("resize", function () {
+      var same = window.innerWidth === w0 && (!fine || window.innerHeight === h0);
+      w0 = window.innerWidth; h0 = window.innerHeight;
+      if (same) return;
+      if (tSave) { clearTimeout(tSave); tSave = null; }
+      restore(); requestAnimationFrame(restore);
+      if (tDone) clearTimeout(tDone);
+      tDone = setTimeout(function () { restore(); tDone = setTimeout(function () { tDone = null; }, 60); }, 200);
+    });
+  })();
+
   // ---------- section links: mark the section in view; on wide screens the links are a rail on the left that appears below the title image ----------
   (function () {
     var toc = document.querySelector("[data-toc]"), hero = document.querySelector("[data-hero95]") || document.querySelector(".hero");
