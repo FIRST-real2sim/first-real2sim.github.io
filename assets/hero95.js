@@ -110,6 +110,9 @@
     stage.style.width = (EB[0] * sc) + "px"; stage.style.height = (EB[1] * sc) + "px";
     [cv, ov].forEach(function (c) { var w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } });
     stepsB = steps.offsetTop + steps.offsetHeight + 12;
+    capT = 1e9;
+    beats.forEach(function (b) { if (!b.classList.contains("beat-end")) capT = Math.min(capT, b.offsetTop); });   // top of the tallest caption
+    box.style.setProperty("--cap", (ch - capT) + "px");
     dirty = true;
   }
   function project(g, p) {                             // world point -> CSS pixels on the screen (null behind the camera)
@@ -131,13 +134,13 @@
   }
   var cards = D.cards.map(function (c) { return { d: c, el: mkCard("assets/hero95d/cards/" + c.photo.replace(/\.JPG$/i, "") + ".webp", "photo") }; });
   var thumbs = D.thumbs.map(function (t) { return { d: t, el: mkCard("assets/hero95d/thumbs/" + t.name + ".webp", "obj", t.label) }; });
-  var steps = box.querySelector("[data-steps]"), stepBtns = Array.prototype.slice.call(steps.querySelectorAll("button")), stepsB = 64;   // bottom of the step list
+  var steps = box.querySelector("[data-steps]"), stepBtns = Array.prototype.slice.call(steps.querySelectorAll("button")), stepsB = 64, capT = 1e9;   // bottom of the step list, top of the captions
   function slot(list, i, side, wcard, hcard, cols) {   // the same place on the left and on the right edge, both below the step list
     var mine = list.filter(function (x) { return x.d.side === side; }), j = mine.indexOf(list[i]), rows = Math.ceil(mine.length / cols);
     var step = rows > 1 ? Math.min(hcard + 8, (cardsB() - stepsB - hcard) / (rows - 1)) : 0, dx = 14 + (j % cols) * (wcard + 8);
     return [side === "left" ? dx : cw - dx - wcard, stepsB + Math.floor(j / cols) * step];
   }
-  function cardsB() { return ch - (view === DP ? 150 : 90); }   // the cards end here, above the caption
+  function cardsB() { return Math.min(ch - 90, capT - 12); }   // the cards end here, above the caption
   function placeCards(list, g, shot, wcard, hcard, cols, target) {
     var s = SH[shot], show0 = s.g0 - 10;
     list.forEach(function (c, i) {
@@ -351,7 +354,7 @@
   // ---------- steps: one scroll down (wheel, swipe, key) plays up to the next stop; Play runs through all of them ----------
   // one scroll down that goes on for 2 s without a break skips to the slide show; scrolling up is not cut into steps: it rewinds as far as the scroll goes
   // stops: [progress, seconds Play waits there]
-  var STOPS = [[0, 0], [0.202, 0.6], [0.352, 0.6], [0.455, 1], [0.632, 0.6], [0.788, 0.5], [0.974, 0.8], [1.25, 2.5], [P_STOP, 0]];
+  var STOPS = [[0, 0], [0.202, 2], [0.352, 2.4], [0.455, 2.6], [0.632, 2], [0.788, 1], [0.974, 1.2], [1.25, 2.5], [P_STOP, 0]];
   // step list: [progress where the step starts, first stop, last stop]; "Optimization" holds two stops (before and after)
   var STEPS = [[0.06, 1, 1], [0.216, 2, 2], [0.356, 3, 3], [0.48, 4, 4], [P_OP, 5, 6], [P_FI, 7, 7], [P_WIPE, 8, 8]];
   var play = box.querySelector("[data-play]"), EPS = 1e-4;

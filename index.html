@@ -6,7 +6,7 @@
 <!-- not announced yet: remove this line when the page goes public -->
 <meta name="robots" content="noindex, nofollow">
 <title>FIRST: Faithful, Interactive, Realistic, Simulation-ready Twins</title>
-<link rel="stylesheet" href="assets/style.css?v=1229h">
+<link rel="stylesheet" href="assets/style.css?v=1229j">
 </head>
 <body>
 
@@ -73,15 +73,13 @@
       <button type="button"><i>6</i><span>Appearance</span><small>Appearance</small></button>
       <button type="button"><i>7</i><span>Final scenes</span><small>Scenes</small></button>
     </nav>
-    <p class="beat" data-a="0.075" data-b="0.215">One mesh of the room from casual photos</p>
-    <p class="beat" data-a="0.225" data-b="0.355">SAM&nbsp;3 masks tell the objects apart</p>
-    <p class="beat" data-a="0.365" data-b="0.475">What holds each object, and how</p>
-    <p class="beat" data-a="0.485" data-b="0.635">SAM&nbsp;3D completes every object</p>
-    <p class="beat" data-a="0.640" data-b="0.682">Generated one by one, objects overlap (red) or float</p>
-    <p class="beat" data-a="0.684" data-b="0.792">With gravity on, they fall over</p>
-    <p class="beat" data-a="0.807" data-b="0.896">We refine pose and shape together with the neighbors</p>
-    <p class="beat" data-a="0.900" data-b="0.977">With gravity on again, the room stays in place</p>
-    <p class="beat" data-a="0.985" data-b="1.175">Gaussians add realistic appearance, even on unseen sides</p>
+    <p class="beat" data-a="0.075" data-b="0.215">One mesh of the room from casual photos<span>Built from camera poses, depth and normals estimated from the photos</span></p>
+    <p class="beat" data-a="0.225" data-b="0.355">SAM&nbsp;3 masks tell the objects apart<span>A VLM proposes what to look for, and the masks are fused on the mesh</span></p>
+    <p class="beat" data-a="0.365" data-b="0.475">A VLM finds what holds each object, and how<span>It looks at several views and predicts relations such as supported or mounted</span></p>
+    <p class="beat" data-a="0.485" data-b="0.635">SAM&nbsp;3D completes every object<span>The photos guide the seen side, and the generative prior fills in the rest</span></p>
+    <p class="beat" data-a="0.640" data-b="0.792">Generated one by one, objects overlap (red) or float<span>Each is made without its neighbors, so with gravity on they fall over</span></p>
+    <p class="beat" data-a="0.807" data-b="0.977">We refine pose and shape together with the neighbors<span>Context-aware optimization fits the photos and the contacts, so the room stays in place with gravity on</span></p>
+    <p class="beat" data-a="0.985" data-b="1.175">Gaussians add realistic appearance, even on unseen sides<span>Anchored to the meshes, they are fitted to the photos and to synthesized views</span></p>
     <div class="beat beat-end" data-a="1.215" data-b="1.325">
       <div class="h95-view" role="group" aria-label="Right side of the divider"><button type="button" data-view="render" aria-pressed="true">Isaac Sim render</button><button type="button" data-view="inst" aria-pressed="false">Instances</button></div>
     </div>
@@ -350,12 +348,12 @@
 
 </main>
 
-<script src="assets/charts_data.js?v=1229h"></script>
-<script src="assets/charts.js?v=1229h"></script>
+<script src="assets/charts_data.js?v=1229j"></script>
+<script src="assets/charts.js?v=1229j"></script>
 <script src="assets/viewer/viewer.js"></script>
-<script src="assets/hero95d/overlay.js?v=1229h"></script>
-<script src="assets/hero95d/overlay_p.js?v=1229h"></script>
-<script src="assets/hero95.js?v=1229h"></script>
-<script src="assets/main.js?v=1229h"></script>
+<script src="assets/hero95d/overlay.js?v=1229j"></script>
+<script src="assets/hero95d/overlay_p.js?v=1229j"></script>
+<script src="assets/hero95.js?v=1229j"></script>
+<script src="assets/main.js?v=1229j"></script>
 </body>
 </html>
