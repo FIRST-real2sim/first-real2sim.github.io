@@ -348,6 +348,7 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
   background: rgba(255, 255, 255, 0.92); box-shadow: 0 6px 24px rgba(21, 39, 49, 0.12); color: var(--ink); font-size: clamp(15px, 1.7vw, 19px); line-height: 1.4; font-weight: 500; text-align: center;
   opacity: 0; transform: translate(-50%, 14px); transition: opacity 0.35s ease, transform 0.35s ease; pointer-events: none; }
 .h95 .beat.on { opacity: 1; transform: translate(-50%, 0); }
+.h95.is-skipping .beat { opacity: 0; }
 .h95 .beat-end { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .h95 .beat-end > p { margin: 0; padding: 10px 20px; border-radius: 14px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 6px 24px rgba(21, 39, 49, 0.12); }
 .h95-view { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(21, 39, 49, 0.7); }
@@ -366,8 +367,9 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .h95-split .lab.r { left: calc(var(--x) + 14px); }
 
 /* ---- play and skip buttons of the title area; "Top" at the head of the section links ---- */
-.h95-clock { position: absolute; right: 16px; top: 14px; z-index: 5; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.h95-clock { position: absolute; right: clamp(16px, 2.4vw, 40px); bottom: clamp(22px, 6vh, 60px); z-index: 5; padding: 9px 20px; border-radius: 999px; background: var(--accent); box-shadow: 0 4px 18px rgba(8, 20, 30, 0.32); color: #fff; font-size: 20px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
 .h95-clock.on { opacity: 1; }
+@media (max-width: 1100px) { .h95-clock { right: 16px; bottom: calc(clamp(22px, 6vh, 60px) + 96px); padding: 7px 16px; font-size: 18px; } }   /* narrow: above the caption, which may take the whole width */
 .h95-ctl { position: absolute; left: 16px; top: 14px; z-index: 7; display: flex; align-items: center; gap: 8px; }
 .h95-play, .h95-skip { padding: 11px 22px; border: 0; border-radius: 999px; box-shadow: 0 4px 18px rgba(8, 20, 30, 0.32); font-size: 16px; font-weight: 600; line-height: 1.4; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background 0.2s; }
 .h95-play { background: var(--accent); color: #fff; }
@@ -377,7 +379,7 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .h95.at-top .h95-play:not([aria-pressed="true"]) { animation: ring 1.8s ease-out infinite; }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(143, 208, 255, 0.85); } 70%, 100% { box-shadow: 0 0 0 18px rgba(143, 208, 255, 0); } }
 @media (prefers-reduced-motion: reduce) { .h95.at-top .h95-play:not([aria-pressed="true"]) { animation: none; } }
-@media (max-width: 700px) { .h95-play, .h95-skip { padding: 10px 17px; font-size: 15px; } .h95-clock { top: 68px; } }
+@media (max-width: 700px) { .h95-play, .h95-skip { padding: 10px 17px; font-size: 15px; } }
 .toc a.toc-top { color: var(--muted); }
 @media (min-width: 1360px) { .toc a.toc-top { margin-bottom: 6px; } }
 

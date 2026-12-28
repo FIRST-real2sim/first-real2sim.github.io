@@ -1,4 +1,4 @@
-/* Title area (ScanNet++ 95d525fbfd): every scroll gesture plays one step of our pipeline from pre-rendered frames, and the page draws what belongs on top of them.
+/* Title area (ScanNet++ 95d525fbfd): every scroll down plays one step of our pipeline from pre-rendered frames (scrolling up rewinds freely), and the page draws what belongs on top of them.
    Frames: assets/hero95d/f/<g>.webp, 1600 x 900 (f960/: 960 x 540 for narrow screens), rendered offline (meshes with nvdiffrast, the final scene in Isaac Sim).
    Upright screens (phones) have their own frames, fp/: 792 x 1408, with their own cameras (window.__hero95dP: W, H, end_box, cams).
    window.__hero95d: per frame the camera (R row-major world->camera in OpenCV axes, t, fx, fy), the SAM 3 photo cards, the object cards
@@ -349,11 +349,12 @@
   function ask() { if (!queued) { queued = true; requestAnimationFrame(update); } }
   window.addEventListener("resize", function () { pickView(); layout(); ask(); });
 
-  // ---------- steps: one scroll gesture (wheel, swipe, key) plays up to the next stop, or back to the one before; Play runs through all of them ----------
+  // ---------- steps: one scroll down (wheel, swipe, key) plays up to the next stop; Play runs through all of them ----------
+  // one scroll down that goes on for 2 s without a break skips to the slide show; scrolling up is not cut into steps: it rewinds as far as the scroll goes
   // stops: [progress, seconds Play waits there]
   var STOPS = [[0, 0], [0.202, 0.7], [0.352, 0.7], [0.455, 0.9], [0.632, 0.7], [0.788, 0.9], [0.974, 0.9], [1.25, 3.5], [P_STOP, 0]];
   var play = box.querySelector("[data-play]"), EPS = 1e-4;
-  var goal = 0, moving = false, auto = false, fast = 1, lastT = 0, tGo = 0, tEnd = -1e9, stall = 0, waitT = null, raf = 0;
+  var goal = 0, moving = false, rewinding = false, skipping = false, skipped = false, auto = false, fast = 1, lastT = 0, tGo = 0, tEnd = -1e9, stall = 0, waitT = null, raf = 0;
   function speed(p) {                                   // progress per second
     if (p < 0.06) return 0.05;
     if (p >= P_OP && p < P_FI) return (P_FI - P_OP) / 13;   // 13 s, so that objects fall at real speed at first
@@ -361,10 +362,8 @@
     if (p >= P_PB && p < P_SL) return 0.04;
     return 0.066;
   }
-  function stopFrom(p, dir) {                           // the next stop after p in this direction (null at the ends)
-    var i;
-    if (dir > 0) { for (i = 0; i < STOPS.length; i++) if (STOPS[i][0] > p + EPS) return STOPS[i][0]; return null; }
-    for (i = STOPS.length - 1; i >= 0; i--) if (STOPS[i][0] < p - EPS) return STOPS[i][0];
+  function stopFrom(p) {                                // the next stop after p (null at the end)
+    for (var i = 0; i < STOPS.length; i++) if (STOPS[i][0] > p + EPS) return STOPS[i][0];
     return null;
   }
   function show() {                                     // state of the buttons and of the arrow that asks for the next scroll
@@ -372,22 +371,23 @@
     STOPS.forEach(function (s, i) { if (P >= s[0] - EPS) k = i; });
     box.setAttribute("data-step", k);
     box.classList.toggle("is-running", run);
+    box.classList.toggle("is-skipping", skipping);
     box.classList.toggle("is-waiting", !run && P > EPS && !end);
     play.setAttribute("aria-pressed", run ? "true" : "false");
     play.textContent = run ? "❚❚ Pause" : end ? "↺ Replay" : "▶ Play";
   }
   function setP(p) { P = p; apply(); if (dirty) ask(); }
-  function halt() { moving = auto = false; if (waitT) clearTimeout(waitT); waitT = null; tEnd = performance.now(); show(); }
+  function halt() { moving = auto = rewinding = skipping = false; if (waitT) clearTimeout(waitT); waitT = null; tEnd = performance.now(); show(); }
   function go(to) {
     if (waitT) clearTimeout(waitT);
-    waitT = null; goal = to; fast = 1; stall = 0; tGo = performance.now(); started = true;
+    waitT = null; goal = to; fast = 1; stall = 0; rewinding = skipping = skipped = false; tGo = performance.now(); started = true;
     if (still) { setP(goal); arrive(); return; }        // reduced motion: straight to the stop
     if (!moving) { moving = true; lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
     show();
   }
   function arrive() {
-    var nx = stopFrom(P, 1), w = 0;
-    moving = false; tEnd = performance.now();
+    var nx = stopFrom(P), w = 0;
+    skipped = skipping; moving = skipping = false; tEnd = performance.now();
     if (auto && nx !== null) {
       STOPS.forEach(function (s) { if (Math.abs(s[0] - P) < EPS) w = s[1]; });
       waitT = setTimeout(function () { waitT = null; if (auto) go(nx); }, w * 1000);
@@ -397,49 +397,81 @@
   function tick(now) {
     if (!moving) return;
     if (!lastT) lastT = now;
-    var dt = Math.min(0.1, (now - lastT) / 1000), dir = goal > P ? 1 : -1, left = Math.abs(goal - P);
+    var dt = Math.min(0.1, (now - lastT) / 1000), left = goal - P;
     lastT = now;
-    var v = speed(P) * (dir < 0 ? 3 : 1) * fast;        // backwards three times as fast
-    v *= Math.min(1, 0.2 + (now - tGo) / 300, 0.15 + left / (v * 0.3));   // soft start and end
-    var nx = left <= v * dt + EPS ? goal : P + dir * v * dt, f = Math.round(frameAt(nx)), n = nearestLoaded(f);
-    if (dt && Math.abs(n - f) > 3 && stall < 2) { stall += dt; pump(); }   // slow network: wait for the frames, but never longer than 2 s in a row
-    else { if (Math.abs(n - f) <= 3) stall = 0; setP(nx); }
+    if (skipping) {                                     // the whole title area in about 2 s, with the frames that are there
+      setP(Math.min(goal, P + 0.8 * dt));
+    } else {
+      var v = speed(P) * fast;
+      v *= Math.min(1, 0.2 + (now - tGo) / 300, 0.15 + left / (v * 0.3));   // soft start and end
+      var nx = left <= v * dt + EPS ? goal : P + v * dt, f = Math.round(frameAt(nx)), n = nearestLoaded(f);
+      if (dt && Math.abs(n - f) > 3 && stall < 2) { stall += dt; pump(); }   // slow network: wait for the frames, but never longer than 2 s in a row
+      else { if (Math.abs(n - f) <= 3) stall = 0; setP(nx); }
+    }
     if (P === goal) { arrive(); return; }
     raf = requestAnimationFrame(tick);
   }
-  function can(dir) { return dir > 0 ? P < P_STOP - EPS : P > EPS || moving; }
-  function gesture(dir, wheel) {
+  function down(wheel) {                                // one scroll down
     var now = performance.now(), was = auto;
     auto = false;                                       // Play goes on only to the end of its step
-    if (moving) {
-      if (goal > P ? dir > 0 : dir < 0) { if (!was && now - tGo > 1200) fast = 2.5; show(); return; }   // scrolling on during a step: hurry it up
-      goal = stopFrom(P, dir); if (goal === null) goal = dir > 0 ? P_STOP : 0;
-      fast = 1; tGo = now; show(); return;
-    }
+    if (moving) { if (!was && now - tGo > 1200) fast = 2.5; show(); return; }   // scrolling on during a step: hurry it up
     if (wheel && !waitT && now - tEnd < 350) return;
-    var to = stopFrom(P, dir);
+    var to = stopFrom(P);
     if (to !== null) go(to);
   }
+  var s0 = 0;
+  function sustain(now, anew) {                         // called while one scroll down goes on (anew: it starts here): 2 s of it mean "skip this"
+    if (anew) s0 = now;
+    if (now - s0 < 2000 || skipping || P >= P_STOP - EPS) return;
+    auto = false; go(P_STOP);
+    if (moving) { skipping = true; show(); }
+  }
+  // scrolling up: px of scroll -> progress, followed smoothly; about 6000 px bring the slide show back to the title, in 4 s at least
+  function rewind(px) {
+    var from = rewinding ? goal : P;
+    if (!rewinding) { halt(); rewinding = true; started = true; lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(back); }
+    goal = Math.max(0, Math.min(P_STOP, from - px * P_STOP / 6000));
+    goal = Math.max(goal, P - 0.18);                    // it stops soon after the scroll does
+  }
+  function back(now) {
+    if (!rewinding) return;
+    var dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016, to = goal < P_IN ? 0 : goal;   // no rest halfway into the title
+    lastT = now;
+    var nx = still ? to : Math.max(P - 0.36 * dt, P + (to - P) * (1 - Math.exp(-10 * dt)));
+    if (Math.abs(to - nx) < 0.002) { nx = to; rewinding = false; }
+    setP(nx); show();
+    if (rewinding) raf = requestAnimationFrame(back);
+  }
+  function canDown() { return P < P_STOP - EPS; }
   function atTop() { return window.scrollY <= 1; }      // the steps only take the scroll while the title area fills the screen
 
   // wheel and trackpad: events closer than 160 ms belong to one gesture (a trackpad keeps sending them for about a second after the fingers left)
-  var wT = -1e9, wAvg = 0, wUsed = false;
+  var wT = -1e9, wAvg = 0, wDir = 0, wUsed = false;
   window.addEventListener("wheel", function (e) {
     if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-    var now = performance.now(), d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1), dir = e.deltaY > 0 ? 1 : -1;
-    var fresh = now - wT > 160 || (d > 40 && d > 2 * wAvg) || (!moving && !auto && d > 20 && now - Math.max(tEnd, tGo) > 900 && wUsed === "step");
-    wAvg = fresh ? d : 0.7 * wAvg + 0.3 * d; wT = now;
-    if (fresh) wUsed = false;
-    if (!atTop()) { wUsed = "page"; return; }           // this gesture scrolls the page: arriving at the top does not start a step
-    if (wUsed === "page") return;
-    if (wUsed === "step" || can(dir)) {
+    var now = e.timeStamp, d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1), dir = e.deltaY > 0 ? 1 : -1;
+    if (dir < 0) {                                      // up: rewind (a scroll that comes up from the page simply goes on into it)
+      if (!atTop() || P <= EPS) { wDir = dir; return; }
       if (e.cancelable) e.preventDefault();
-      if (!wUsed) { wUsed = "step"; gesture(dir, true); }
+      if (moving && d < 8) return;                      // a finger lifting off, not a scroll
+      wDir = dir; rewind(d);
+      return;
+    }
+    var fresh = dir !== wDir || now - wT > 160 || (d > 40 && d > 2 * wAvg) || (!moving && !auto && d > 20 && now - Math.max(tEnd, tGo) > (skipped ? 400 : 900) && wUsed === "step");
+    var anew = dir !== wDir || now - wT > 160 || (d > 40 && d > 3 * wAvg);   // the fingers were put down again: another scroll, however soon it follows
+    wAvg = fresh ? d : 0.7 * wAvg + 0.3 * d; wT = now; wDir = dir;
+    if (fresh) wUsed = false;
+    if (!atTop()) { wUsed = "page"; return; }           // this gesture scrolls the page
+    if (wUsed === "page") return;
+    if (wUsed === "step" || canDown()) {
+      if (e.cancelable) e.preventDefault();
+      if (!wUsed) { wUsed = "step"; down(true); }
+      if (d >= 10) sustain(now, anew);                  // the last faint events of a trackpad do not count
     }
   }, { passive: false });
 
-  // touch: one swipe, one step
-  var ty = 0, tx = 0, tMode = "";
+  // touch: one swipe up, one step; a finger moving down pulls the title area back with it
+  var ty = 0, tx = 0, tMode = "", tV = 0, tT = 0;
   window.addEventListener("touchstart", function (e) {
     var t = e.touches[0];
     tMode = e.touches.length > 1 || !atTop() ? "page" : "";
@@ -448,32 +480,43 @@
   window.addEventListener("touchmove", function (e) {
     if (tMode === "page") return;
     if (e.touches.length > 1) { tMode = "page"; return; }
-    var dy = ty - e.touches[0].clientY, dx = tx - e.touches[0].clientX, dir = dy > 0 ? 1 : -1;
+    var y = e.touches[0].clientY, dy = ty - y, dx = tx - e.touches[0].clientX, now = performance.now();
     if (!tMode) {
       if (!dy && !dx) return;
-      if (!can(dir) || Math.abs(dx) > Math.abs(dy)) { tMode = "page"; return; }
-      tMode = "hold";
+      if (Math.abs(dx) > Math.abs(dy) || !(dy > 0 ? canDown() : P > EPS)) { tMode = "page"; return; }
+      tMode = dy > 0 ? "hold" : "back"; tV = 0; tT = now;
     }
     if (e.cancelable) e.preventDefault();
-    if (tMode === "hold" && Math.abs(dy) > 24) { tMode = "done"; gesture(dir); }
+    if (tMode === "back") {
+      tV = 0.6 * tV + 0.4 * (y - ty) / Math.max(1, now - tT); tT = now; ty = y;   // px per ms
+      rewind(-dy * 1.6);
+      return;
+    }
+    if (tMode === "hold" && dy > 24) { tMode = "done"; down(false); }
   }, { passive: false });
+  window.addEventListener("touchend", function () {     // a flick goes on after the finger
+    if (tMode === "back" && tV > 0.3 && performance.now() - tT < 80) rewind(tV * 400);
+    tMode = "page";
+  }, { passive: true });
 
   window.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || !atTop()) return;
-    var sp = e.key === " " || e.key === "Spacebar", dir = e.key === "ArrowDown" || e.key === "PageDown" || (sp && !e.shiftKey) ? 1 : e.key === "ArrowUp" || e.key === "PageUp" || (sp && e.shiftKey) ? -1 : 0;
-    if (!dir || !can(dir) || (e.target.closest && e.target.closest("input, textarea, select" + (sp ? ", button, a" : "")))) return;
+    var sp = e.key === " " || e.key === "Spacebar", dn = e.key === "ArrowDown" || e.key === "PageDown" || (sp && !e.shiftKey), up = e.key === "ArrowUp" ? 120 : e.key === "PageUp" || (sp && e.shiftKey) ? 500 : 0;
+    if (!(dn ? canDown() : up && P > EPS) || (e.target.closest && e.target.closest("input, textarea, select" + (sp ? ", button, a" : "")))) return;
     e.preventDefault();
-    if (!e.repeat) gesture(dir);
+    if (up) { rewind(up); return; }
+    if (!e.repeat) down(false);
+    sustain(performance.now(), !e.repeat);              // a key held down
   });
 
   play.addEventListener("click", function () {
     if (moving || auto) { halt(); return; }
     if (P >= P_STOP - EPS) setP(0);                      // replay from the title
-    auto = true; go(stopFrom(P, 1));
+    auto = true; go(stopFrom(P));
   });
   Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'), function (a) {   // leaving by a link stops the steps; "Top" also goes back to the title
     a.addEventListener("click", function () {
-      if (moving || auto) halt();
+      if (moving || auto || rewinding) halt();
       if (a.getAttribute("href") === "#top") setP(0), show();
     });
   });
