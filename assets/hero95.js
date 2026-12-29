@@ -311,6 +311,7 @@
     if (p > 0.002) started = true;                     // the first step starts loading the frames around the one on screen
     if (Math.round(g) !== prevF) { fDir = Math.round(g) > prevF ? 1 : -1; prevF = Math.round(g); }
     if (started) pump();
+    askTilt();
     var t = 1 - sm(seg(p, 0, 0.05));
     title.style.opacity = t; title.style.transform = "translateY(" + (-(1 - t) * 30) + "px)"; title.style.visibility = t <= 0.001 ? "hidden" : "";
     box.classList.toggle("at-top", p < 0.02);
@@ -354,11 +355,58 @@
   function ask() { if (!queued) { queued = true; requestAnimationFrame(update); } }
   window.addEventListener("resize", function () { pickView(); layout(); ask(); });
 
+  // ---------- mouse: the camera seems to follow it a little (the pictures tilt as a plane, cards and title as a nearer layer move a bit more); not for touch, not from the divider on (photo comparison, final scenes) ----------
+  var scene = box.querySelector("[data-scene]"), tiltSeen = false, tiltTo = [0, 0], tilt = [0, 0, 0], tiltRaf = 0, tiltT = 0, words = Array.prototype.slice.call(title.children);   // tilt: x, y (-1 .. 1), strength
+  var turn = "", zoom = still ? 0 : 1, zRate = 0, zRaf = 0, zT = 0;   // zoom: the title starts 12 % closer and pulls back until the frames take over (zRate: share per second)
+  function place(t) {
+    if (t !== undefined) turn = t;
+    var k = 1 + 0.04 * tilt[2] + 0.12 * zoom;
+    scene.style.transform = turn || zoom ? turn + " scale(" + k.toFixed(5) + ")" : "";
+  }
+  function zoomStep(now) {
+    zRaf = 0;
+    if (!running() || !zoom) return;
+    if (zT) { zoom = Math.max(0, zoom - zRate * Math.min(0.1, (now - zT) / 1000)); place(); }
+    zT = now; zRaf = requestAnimationFrame(zoomStep);
+  }
+  function askZoom() { if (zoom && !zRaf) { zT = 0; zRaf = requestAnimationFrame(zoomStep); } }
+  function jump(p) { zoom = p <= EPS && !still ? 1 : 0; place(); setP(p); }
+  function askTilt() { if (tiltSeen && !tiltRaf) { tiltT = 0; tiltRaf = requestAnimationFrame(tiltStep); } }
+  function tiltStep(now) {
+    tiltRaf = 0;
+    var dt = tiltT ? Math.min(0.1, (now - tiltT) / 1000) : 0.016, far = false;
+    tiltT = now;
+    [tiltTo[0], tiltTo[1], P >= P_CMP - 0.03 ? 0 : 1].forEach(function (v, i) {
+      tilt[i] += (v - tilt[i]) * (1 - Math.exp(-dt * (i < 2 ? 8.5 : 5)));
+      if (Math.abs(v - tilt[i]) < 0.0004) tilt[i] = v; else far = true;
+    });
+    var x = tilt[0] * tilt[2], y = tilt[1] * tilt[2];
+    place(tilt[2] ? "perspective(" + Math.max(700, cw * 1.1, ch * 1.1).toFixed(0) + "px) rotateX(" + (-y * 1.7).toFixed(3) + "deg) rotateY(" + (-x * 2.4).toFixed(3) + "deg)" : "");   // the scale keeps the edges of the picture outside the screen
+    fly.style.transform = "translate(" + (-x * 10).toFixed(2) + "px," + (y * 7).toFixed(2) + "px)";
+    words.forEach(function (w) { w.style.translate = (-x * 10).toFixed(2) + "px " + (y * 6).toFixed(2) + "px"; });   // not the shade behind them
+    if (far) tiltRaf = requestAnimationFrame(tiltStep);
+  }
+  if (!still) {
+    pin.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse" || e.buttons) return;
+      var r = pin.getBoundingClientRect();
+      tiltTo = [2 * clamp01((e.clientX - r.left) / r.width) - 1, 2 * clamp01((e.clientY - r.top) / r.height) - 1];
+      tiltSeen = true; askTilt();
+    });
+    pin.addEventListener("pointerleave", function () { tiltTo = [0, 0]; askTilt(); });
+  }
+
+  // ---------- scrolled a little: the lower edge of the picture melts into the page ----------
+  var fade = box.querySelector("[data-fade]");
+  function fadeStep() { fade.style.transform = "scaleY(" + Math.min(1, Math.max(0, window.scrollY) * 2.2 / (0.38 * ch)).toFixed(3) + ")"; }
+  window.addEventListener("scroll", fadeStep, { passive: true });
+  window.addEventListener("resize", fadeStep);
+
   // ---------- playing: from the title through all steps to the slide show ----------
   // [progress from, to, seconds]: no rest between the steps; each lasts long enough to read its caption
   var TIMES = [[0, 0.06, 0.8], [0.06, P_IN, 0.7], [P_IN, 0.22, 2.6], [0.22, 0.36, 4.5], [0.36, 0.48, 4.5], [0.48, P_OP, 4.8], [P_OP, P_FI, 9], [P_FI, P_END, 3.2],
     [P_END, P_CMP, 0.25], [P_CMP, P_TURN, 1.6], [P_TURN, P_PB, 3.2], [P_PB, P_STOP, 2]];
-  var STEPS = [0.06, 0.222, 0.362, 0.482, P_OP, P_FI, P_PB];   // where each step of the list starts
+  var STEPS = [0, 0.06, 0.222, 0.362, 0.482, P_OP, P_FI, P_PB];   // where each step of the list starts (0: the title)
   var STILLS = [0.202, 0.352, 0.455, 0.632, 0.788, 0.974, 1.25, P_STOP];   // reduced motion: only these pictures
   var play = box.querySelector("[data-play]"), EPS = 1e-4;
   var skip = box.querySelector("[data-skip]"), T_TITLE = 2.5;   // seconds the title stays
@@ -375,14 +423,14 @@
       b.classList.toggle("is-active", i === k); b.classList.toggle("is-done", i < k);
       if (i === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
-    box.setAttribute("data-step", k + 1);
+    box.setAttribute("data-step", k);
     box.classList.toggle("is-running", run);
     play.setAttribute("aria-pressed", run ? "true" : "false");
     play.textContent = run ? "❚❚ Pause" : end ? "↺ Replay" : "▶ Play";
   }
   function setP(p) { P = p; apply(); show(); if (dirty) ask(); }
   function halt() { moving = false; if (waitT) clearTimeout(waitT); waitT = null; show(); }
-  function wait(sec) { waitT = setTimeout(function () { waitT = null; go(); }, sec * 1000); show(); }
+  function wait(sec) { if (P <= EPS) zRate = zoom / (sec + 1.6); waitT = setTimeout(function () { waitT = null; go(); }, sec * 1000); show(); askZoom(); }   // 1.6 s: from the title to the first frames
   function go() {                                       // on to the slide show
     if (waitT) clearTimeout(waitT);
     waitT = null; stall = 0; tGo = performance.now(); started = true;
@@ -392,7 +440,7 @@
       return;
     }
     if (!moving) { moving = true; lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
-    show();
+    show(); askZoom();
   }
   function tick(now) {
     if (!moving) return;
@@ -407,17 +455,27 @@
     if (P === P_STOP) { moving = false; show(); return; }
     raf = requestAnimationFrame(tick);
   }
-  function toSlides() { halt(); setP(P_STOP); }
+  function toSlides() { halt(); jump(P_STOP); }
 
   play.addEventListener("click", function () {
     begun = true; held = false;
     if (running()) { halt(); return; }
-    if (P >= P_STOP - EPS) setP(0);                      // replay from the title
+    if (P >= P_STOP - EPS) jump(0);                      // replay from the title
     if (P <= EPS) wait(1); else go();
   });
   skip.addEventListener("click", function () { begun = true; toSlides(); });
   stepBtns.forEach(function (b, i) {                    // go on from the start of the chosen step
-    b.addEventListener("click", function () { begun = true; halt(); started = true; setP(STEPS[i]); go(); });
+    b.addEventListener("click", function () { begun = true; halt(); held = false; started = true; jump(STEPS[i]); if (i) go(); else wait(T_TITLE); });   // the title stays as long as on opening the page
+  });
+
+  // the button below the authors: up to the title area, which plays from the title (once it is in view)
+  Array.prototype.forEach.call(document.querySelectorAll("[data-watch]"), function (b) {
+    b.addEventListener("click", function () {
+      var r = pin.getBoundingClientRect();
+      begun = true; halt(); started = true; jump(0);
+      if (r.bottom >= 0.33 * r.height) { held = false; wait(T_TITLE); } else held = "title";
+      window.scrollTo(0, 0);                             // smooth (style.css)
+    });
   });
 
   // ---------- starts by itself once the first picture is there; pauses while less than a third of it is in view; who has scrolled past it finds the slide show on coming back ----------
@@ -429,11 +487,11 @@
   }
   if ("IntersectionObserver" in window) new IntersectionObserver(function (es) {
     var e = es[es.length - 1];
-    if (e.intersectionRatio < 0.01) { begun = true; held = false; if (P < P_STOP - EPS) toSlides(); }
+    if (e.intersectionRatio < 0.01) { if (held === "title") return; begun = true; held = false; if (P < P_STOP - EPS) toSlides(); }
     else if (e.intersectionRatio < 0.33) { if (running()) { halt(); held = true; } }
-    else if (held) { held = false; if (P <= EPS) wait(1); else if (P < P_STOP - EPS) go(); }
+    else if (held) { var first = held === "title"; held = false; if (P <= EPS) wait(first ? T_TITLE : 1); else if (P < P_STOP - EPS) go(); }
   }, { threshold: [0, 0.01, 0.33] }).observe(pin);
-  layout(); pump(); update(); show();
+  layout(); place(); fadeStep(); pump(); update(); show();
   if (ours.complete) begin(); else { ours.addEventListener("load", begin); setTimeout(begin, 4000); }
 
 })();

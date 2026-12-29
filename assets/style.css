@@ -315,6 +315,7 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0 0; }
 .link-btn { display: inline-block; padding: 5px 13px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; }
 .link-btn:hover { background: var(--accent); }
+.link-watch { font-family: inherit; line-height: inherit; cursor: pointer; }
 .link-btn.is-pending { background: var(--wash); color: var(--muted); border: 1px solid var(--line); pointer-events: none; }
 .bibtex { margin: 14px 0 0; padding: 16px 18px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--wash); font-size: 13.5px; line-height: 1.5; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; }
 .bibtex code { font: inherit; }
@@ -341,6 +342,10 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 /* ---- title area: pre-rendered frames of the pipeline played by the scroll (assets/hero95.js) ---- */
 .h95 { position: relative; height: 100svh; background: var(--bg); }
 .h95-pin { position: relative; height: 100%; overflow: hidden; background: var(--bg); }
+.h95-scene { position: absolute; inset: 0; will-change: transform; }   /* the pictures; tilts a little with the mouse (hero95.js) */
+.h95-fade { position: absolute; left: 0; right: 0; bottom: -1px; z-index: 4; height: 38%; transform: scaleY(0); transform-origin: 50% 100%; pointer-events: none; transition: opacity 0.3s;   /* the lower edge melts into the page; grows with the scroll (hero95.js) */
+  background: linear-gradient(0deg, #eff1f3 0%, rgba(239, 241, 243, 0.98) 8%, rgba(239, 241, 243, 0.86) 24%, rgba(239, 241, 243, 0.6) 44%, rgba(239, 241, 243, 0.3) 66%, rgba(239, 241, 243, 0.09) 86%, rgba(239, 241, 243, 0) 100%); }
+.h95.in-slides .h95-fade { opacity: 0; }
 .h95-frame, .h95-ov { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .h95-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .h95-photo { opacity: 0; }
@@ -437,16 +442,13 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 }
 .h95-meta { z-index: 6; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
 .h95.in-slides .h95-meta { opacity: 1; visibility: visible; }
-.h95-state { position: absolute; left: var(--gutter); bottom: clamp(28px, 6vh, 64px); z-index: 6; margin: 0; color: var(--ink); font-size: clamp(18px, 1.6vw, 24px); line-height: 1.3; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
-.h95-state b, .h95-state span { display: block; }
-.h95-state span { font-weight: 500; }
-.h95-state em { color: var(--accent); font-size: 1.5em; font-style: normal; font-weight: 800; }
+.h95-state { position: absolute; left: var(--gutter); bottom: clamp(28px, 6vh, 64px); z-index: 6; margin: 0; color: var(--ink); font-size: clamp(18px, 1.6vw, 24px); font-weight: 600; line-height: 1.3; text-wrap: balance; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
 .h95.in-slides .h95-state { opacity: 1; visibility: visible; }
 .h95.in-slides .h95-skip { display: none; }
 @media (max-width: 760px) and (max-aspect-ratio: 4/5) {   /* phones: both under the slides, in the middle, clear of the Play button */
   .h95.in-slides .h95-more { display: none; }
   .h95-meta { top: auto; right: 0; bottom: 14px; left: 0; align-items: center; }
-  .h95-state { right: auto; bottom: 76px; left: 50%; width: max-content; padding: 2px 14px; border-radius: 12px; background: rgba(239, 241, 243, 0.9); transform: translateX(-50%); text-align: center; }
+  .h95-state { right: auto; bottom: 76px; left: 50%; width: max-content; max-width: calc(100vw - 24px); padding: 2px 14px; border-radius: 12px; background: rgba(239, 241, 243, 0.9); transform: translateX(-50%); text-align: center; }
 }
 
 /* ---- title, authors and links, below the title area ---- */
@@ -455,7 +457,9 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .paper .subtitle { margin-top: 10px; }
 .paper .authors, .paper .affils { justify-content: center; }
 .paper .links { margin-top: 20px; }
-.paper .link-btn { padding: 8px 18px; font-size: 16px; }
+.paper .link-btn { padding: 8px 18px; border: 1px solid #93c3dd; background: #bfdff0; color: #0f4f73; font-size: 16px; }
+.paper .link-btn:hover { background: #a9d3e9; }
+.paper .link-btn[data-link="code"].is-pending { border-color: #b9c8d1; background: #d3dee5; color: #2c414d; }   /* not out yet */
 
 /* ---- physical stability ---- */
 .lead { font-size: clamp(1.2rem, 2.3vw, 1.5rem); font-weight: 600; line-height: 1.35; }

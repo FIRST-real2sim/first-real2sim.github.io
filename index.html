@@ -6,19 +6,18 @@
 <!-- not announced yet: remove this line when the page goes public -->
 <meta name="robots" content="noindex, nofollow">
 <title>FIRST: Faithful, Interactive, Realistic, Simulation-ready Twins</title>
-<link rel="stylesheet" href="assets/style.css?v=1230f">
+<link rel="stylesheet" href="assets/style.css?v=1230l">
 </head>
 <body>
 
 <header class="h95 at-top" id="top" data-hero95>
   <div class="h95-pin" data-pin>
+    <div class="h95-scene" data-scene>
     <canvas class="h95-frame" data-frame aria-label="Our reconstruction of ScanNet++ 95d525fbfd, built up step by step"></canvas>
     <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/ours_p.webp" width="900" height="1600"><img class="h95-still h95-ours" data-ours src="assets/hero95d/ours.webp" width="1600" height="900" alt="Our reconstruction of the living room, rendered in Isaac Sim"></picture>
     <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/instance_p.webp" width="900" height="1600"><img class="h95-still h95-inst" data-inst src="assets/hero95d/instance.webp" width="1600" height="900" alt="Our reconstruction with every object and background plane in its own pastel color" loading="lazy"></picture>
     <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/hero95d/photo_p.webp" width="900" height="1600"><img class="h95-still h95-photo" data-photo src="assets/hero95d/photo.webp" width="1600" height="900" alt="The real photo taken from the same camera" loading="lazy"></picture>
     <canvas class="h95-ov" data-ov aria-hidden="true"></canvas>
-    <div class="h95-fly" data-fly aria-hidden="true"></div>
-    <div class="h95-split" data-split aria-hidden="true"><span class="lab l">Real photo</span><span class="lab r" >Ours</span><span class="knob" data-knob></span></div>
     <div class="h95-slides" data-slides aria-roledescription="carousel" aria-label="Our ten reconstructed scenes">
       <div class="hero-slide" data-name="ScanNet++ 95d525fbfd"><img class="hero-render" src="assets/hero95d/slide_render.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 95d525fbfd"><img class="hero-mesh" data-src="assets/hero95d/slide_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 95d525fbfd" aria-hidden="true"></div>
       <div class="hero-slide" data-name="ScanNet++ 2a1b555966"><img class="hero-render" loading="lazy" src="assets/img/hero_2a1.webp" alt="Cutaway view of the reconstructed scene ScanNet++ 2a1b555966"><img class="hero-mesh" data-src="assets/img/hero_2a1_mesh.webp" alt="Instance meshes of the reconstructed scene ScanNet++ 2a1b555966" aria-hidden="true"></div>
@@ -31,7 +30,10 @@
       <div class="hero-slide" data-name="Seasoned Place 1"><img class="hero-render" loading="lazy" src="assets/img/hero_942_d01e01.webp" alt="Cutaway view of the reconstructed scene Seasoned Place 1"><img class="hero-mesh" data-src="assets/img/hero_942_d01e01_mesh.webp" alt="Instance meshes of the reconstructed scene Seasoned Place 1" aria-hidden="true"></div>
       <div class="hero-slide" data-name="Seasoned Place 2"><img class="hero-render" loading="lazy" src="assets/img/hero_506_w04e01.webp" alt="Cutaway view of the reconstructed scene Seasoned Place 2"><img class="hero-mesh" data-src="assets/img/hero_506_w04e01_mesh.webp" alt="Instance meshes of the reconstructed scene Seasoned Place 2" aria-hidden="true"></div>
     </div>
-    <p class="h95-state"><b>10 s with gravity on</b><span><em data-stay-pct>89 %</em> of objects stay in place</span></p>
+    </div>
+    <div class="h95-fly" data-fly aria-hidden="true"></div>
+    <div class="h95-split" data-split aria-hidden="true"><span class="lab l">Real photo</span><span class="lab r" >Ours</span><span class="knob" data-knob></span></div>
+    <p class="h95-state">All scenes shown after 10 s with gravity on</p>
     <div class="hero-meta h95-meta" data-slides-meta>
       <div class="seg hero-toggle" role="group" aria-label="Display" data-hero-toggle>
         <button class="is-active" data-value="render">Rendering</button>
@@ -44,10 +46,12 @@
     <p class="h95-name">FIRST</p>
     <p class="subtitle"><b>F</b>aithful, <b>I</b>nteractive, <b>R</b>ealistic, <b>S</b>imulation-ready <b>T</b>wins</p>
     </div>
+    <div class="h95-fade" data-fade aria-hidden="true"></div>
     <div class="h95-ctl"><button type="button" class="h95-play" data-play aria-pressed="false">▶ Play</button><button type="button" class="h95-skip" data-skip>Skip to final scenes</button></div>
     <span class="h95-clock" data-clock aria-hidden="true"></span>
     <span class="h95-more" aria-hidden="true"></span>
     <nav class="h95-steps" aria-label="Steps of the pipeline" data-steps>
+      <button type="button"><i>0</i><span>Title</span><small>Title</small></button>
       <button type="button"><i>1</i><span>Room mesh</span><small>Mesh</small></button>
       <button type="button"><i>2</i><span>Semantic mesh</span><small>Semantics</small></button>
       <button type="button"><i>3</i><span>Structure Graph</span><small>Graph</small></button>
@@ -84,6 +88,7 @@
   <p class="notes"><sup>*</sup>Equal contribution &nbsp;·&nbsp; <sup>†</sup>Project lead and corresponding author</p>
   <!-- links: once the arXiv ID is out, Paper (PDF) -> https://arxiv.org/pdf/<ID> and arXiv -> https://arxiv.org/abs/<ID> (no version suffix, so the latest version opens); drop is-pending and aria-disabled. Code -> the repository once it is public. -->
   <p class="links">
+  <button type="button" class="link-btn link-watch" data-watch>▶ Watch the intro</button>
   <a class="link-btn is-pending" href="#" data-link="paper" aria-disabled="true">Paper (PDF)</a>
   <a class="link-btn is-pending" href="#" data-link="arxiv" aria-disabled="true">arXiv</a>
   <a class="link-btn is-pending" href="#" data-link="code" aria-disabled="true">Code (coming soon)</a>
@@ -346,12 +351,12 @@
 
 </main>
 
-<script src="assets/charts_data.js?v=1230f"></script>
-<script src="assets/charts.js?v=1230f"></script>
+<script src="assets/charts_data.js?v=1230l"></script>
+<script src="assets/charts.js?v=1230l"></script>
 <script src="assets/viewer/viewer.js"></script>
-<script src="assets/hero95d/overlay.js?v=1230f"></script>
-<script src="assets/hero95d/overlay_p.js?v=1230f"></script>
-<script src="assets/hero95.js?v=1230f"></script>
-<script src="assets/main.js?v=1230f"></script>
+<script src="assets/hero95d/overlay.js?v=1230l"></script>
+<script src="assets/hero95d/overlay_p.js?v=1230l"></script>
+<script src="assets/hero95.js?v=1230l"></script>
+<script src="assets/main.js?v=1230l"></script>
 </body>
 </html>
