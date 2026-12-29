@@ -457,7 +457,8 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .paper .subtitle { margin-top: 10px; }
 .paper .authors, .paper .affils { justify-content: center; }
 .paper .links { margin-top: 20px; }
-.paper .link-btn { padding: 8px 18px; border: 1px solid #93c3dd; background: #bfdff0; color: #0f4f73; font-size: 16px; }
+.link-btn svg { flex: none; width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.paper .link-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border: 1px solid #93c3dd; background: #bfdff0; color: #0f4f73; font-size: 16px; }
 .paper .link-btn:hover { background: #a9d3e9; }
 .paper .link-btn[data-link="code"].is-pending { border-color: #b9c8d1; background: #d3dee5; color: #2c414d; }   /* not out yet */
 
