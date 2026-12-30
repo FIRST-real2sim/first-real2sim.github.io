@@ -347,7 +347,7 @@
     })();
   })();
 
-  // ---------- earthquake · humanoid: three clips of the same length played together, with one playback bar ----------
+  // ---------- earthquake: three clips of the same length played together, with one playback bar ----------
   // carousel: the chosen scene large in the middle, the other two small and faded at the sides; a click on a side clip changes the scene
   Array.prototype.forEach.call(document.querySelectorAll("[data-quad]"), function (box) {
     var bar = box.parentNode.querySelector("[data-quad-bar]");
@@ -402,7 +402,7 @@
     })();
   });
 
-  // ---------- VR: two clips, the chosen one large, the other small and faded beside it; each has its own length, the playback bar follows the large one ----------
+  // ---------- humanoid (three clips) · VR (two clips): the chosen one large, the others small and faded beside it; each has its own length, the playback bar follows the large one ----------
   Array.prototype.forEach.call(document.querySelectorAll("[data-clips]"), function (box) {
     var cells = Array.prototype.slice.call(box.querySelectorAll(".quad-cell")), vs = cells.map(function (c) { return c.querySelector("video"); }), bar = box.querySelector(".playbar");
     if (!vs.length || !bar) return;
@@ -411,7 +411,7 @@
     function sync() { vs.forEach(function (x) { if (onscreen && !userPaused && !(seeking && x === v)) { var p = x.play(); if (p && p.catch) p.catch(function () {}); } else x.pause(); }); }
     function toggle() { userPaused = !v.paused; sync(); }
     function place() {
-      cells.forEach(function (c, i) { var d = i - vs.indexOf(v); c.classList.toggle("pos-c", d === 0); c.classList.toggle("pos-l", d < 0); c.classList.toggle("pos-r", d > 0); });
+      cells.forEach(function (c, i) { var n = cells.length, d = i - vs.indexOf(v); if (n > 2) { d = (d + n) % n; if (d === n - 1) d = -1; } c.classList.toggle("pos-c", d === 0); c.classList.toggle("pos-l", d < 0); c.classList.toggle("pos-r", d > 0); });
     }
     function go(x) { v = x; if (v.readyState > 0) v.currentTime = 0; userPaused = false; place(); sync(); }   // the chosen clip plays from its start
     vs.forEach(function (x) { x.addEventListener("click", function () { if (x === v) toggle(); else go(x); }); });
