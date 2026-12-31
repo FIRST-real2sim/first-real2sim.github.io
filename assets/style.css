@@ -110,30 +110,21 @@ button { font: inherit; cursor: pointer; }
 .playpause { position: absolute; left: 12px; bottom: 12px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 13px; line-height: 1; }
 .missing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--wash); color: var(--muted); cursor: default; }
 .missing[hidden] { display: none; }
-.compare-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; aspect-ratio: 3 / 1; background: var(--bg); }
-.cmp-cell { position: relative; overflow: hidden; background: #111; }
-.cmp-cell.big { grid-row: 1 / span 2; }
-.cmp-cell canvas { display: block; width: 100%; height: 100%; }
-.cmp-cell:not(.big) { cursor: zoom-in; }
-.cmp-cell:not(.big):hover { outline: 3px solid var(--accent); outline-offset: -3px; }
-.cmp-cell:not(.big) .handle { width: 24px; height: 24px; left: -12px; margin-top: -12px; }
-.cmp-cell:not(.big) .handle::before, .cmp-cell:not(.big) .handle::after { top: 7px; border-width: 5px; }
-.cmp-cell:not(.big) .handle::before { left: 1px; } .cmp-cell:not(.big) .handle::after { right: 1px; }
-.cmp-cell:not(.big) .tag { top: 6px; padding: 1px 7px; font-size: 14px; }
-.cmp-cell:not(.big) .tag-left { left: 6px; } .cmp-cell:not(.big) .tag-right { right: 6px; }
-.cmp-cell .missing { font-size: 13px; }
-.tag-right.is-ours { background: var(--ours); }
-@media (max-width: 700px) {
-  .compare-grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; aspect-ratio: auto; }
-  .cmp-cell { aspect-ratio: 3 / 2; }
-  .cmp-cell.big { grid-row: auto; grid-column: 1 / span 2; }
+.tag.is-ours { background: var(--ours); }
+/* sections 4 and 5: ours on the left, one baseline of the same size on the right, the buttons that choose it above the right view; one below the other on phones */
+.pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "pick pick" "a b"; gap: 8px; }
+.pair-a { grid-area: a; }
+.pair-b { grid-area: b; }
+.pair-pick { grid-area: pick; display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: var(--muted); font-size: 14.5px; }
+.pair-pick .seg button { white-space: nowrap; }
+@media (max-width: 640px) {
+  .pair { grid-template-columns: 1fr; grid-template-areas: "a" "pick" "b"; }
+  .pair-pick > span { display: none; }
+  .pair-pick .seg { display: flex; flex: 1; }
+  .pair-pick .seg button { flex: 1 1 auto; padding: 7px 4px; font-size: 14px; }
 }
 
 /* ---- 3. physics ---- */
-.grid-video { position: relative; }
-.grid-labels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); pointer-events: none; }
-.grid-labels span { justify-self: start; align-self: start; margin: 8px; padding: 2px 9px; border-radius: 6px; background: rgba(0, 0, 0, 0.62); color: #fff; font-size: clamp(10.5px, 1.7vw, 17px); font-weight: 600; }
-.grid-labels .ours { background: var(--ours); }
 .simtime { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
 
 /* ---- 4. viewer ---- */
@@ -256,9 +247,6 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .table-view table + table { margin-top: 16px; }
 .hero-toggle button { font-size: 18px; font-weight: 600; padding: 8px 20px; }
 .chart-tip { white-space: nowrap; text-align: left; }
-.cut-labels { position: absolute; inset: 0; pointer-events: none; }
-.cut-labels span { position: absolute; margin: 8px; padding: 2px 9px; border-radius: 6px; background: rgba(0, 0, 0, 0.62); color: #fff; font-size: clamp(10.5px, 1.7vw, 17px); font-weight: 600; }
-.cut-labels .ours { background: var(--ours); }
 /* playback bar under the physics clip */
 .playbar { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .pb-btn { flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 12px; line-height: 1; }
@@ -269,7 +257,6 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .pb-knob { position: absolute; top: 3px; left: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--paper); }
 .pb-track:focus-visible::before { box-shadow: 0 0 0 2px var(--accent); }
 .pb-time { flex: none; min-width: 86px; text-align: right; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.grid-video video { cursor: pointer; }
 /* earthquake: four clips side by side, played together */
 .quad { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .quad-cell { position: relative; }
@@ -295,13 +282,12 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 /* fullscreen: the clip together with its playback bar */
 .pb-btn svg { display: block; margin: 0 auto; }
 .fs-wrap:fullscreen { background: #fff; display: flex; flex-direction: column; justify-content: center; padding: 16px 24px; --avail: calc(100vh - 96px); }
-.fs-wrap:fullscreen > .media, .fs-wrap:fullscreen > .grid-video, .fs-wrap:fullscreen > .quad, .fs-wrap:fullscreen > .carousel, .fs-wrap:fullscreen > .playbar { margin-left: auto; margin-right: auto; width: 100%; }
+.fs-wrap:fullscreen > .media, .fs-wrap:fullscreen > .quad, .fs-wrap:fullscreen > .carousel, .fs-wrap:fullscreen > .playbar { margin-left: auto; margin-right: auto; width: 100%; }
 .fs-wrap.fs-32:fullscreen > .media, .fs-wrap.fs-32:fullscreen > .playbar { max-width: calc(var(--avail) * 1.5); }
-.fs-wrap.fs-31:fullscreen > .grid-video, .fs-wrap.fs-31:fullscreen > .compare-grid, .fs-wrap.fs-31:fullscreen > .playbar { max-width: calc(var(--avail) * 3); }
-.fs-wrap:fullscreen > .compare-grid { margin-left: auto; margin-right: auto; width: 100%; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 3 / 1; }
-.fs-wrap:fullscreen > .compare-grid .cmp-cell { aspect-ratio: auto; }
-.fs-wrap:fullscreen > .compare-grid .cmp-cell.big { grid-row: 1 / span 2; grid-column: auto; }
-.fs-wrap.fs-169:fullscreen > .quad, .fs-wrap.fs-169:fullscreen > .grid-video, .fs-wrap.fs-169:fullscreen > .playbar { max-width: calc(var(--avail) * 16 / 9); }
+.fs-wrap.fs-pair:fullscreen { --avail: calc(100vh - 150px); }
+.fs-wrap.fs-pair:fullscreen > .pair, .fs-wrap.fs-pair:fullscreen > .playbar { margin-left: auto; margin-right: auto; width: 100%; max-width: calc(var(--avail) * 3); }
+@media (max-width: 640px) { .fs-wrap.fs-pair:fullscreen > .pair, .fs-wrap.fs-pair:fullscreen > .playbar { max-width: calc(var(--avail) * 0.75); } }
+.fs-wrap.fs-169:fullscreen > .quad, .fs-wrap.fs-169:fullscreen > .playbar { max-width: calc(var(--avail) * 16 / 9); }
 .fs-wrap.fs-car:fullscreen > .carousel, .fs-wrap.fs-car:fullscreen > .playbar { max-width: calc(var(--avail) * 2.86); }
 .fs-wrap.fs-two:fullscreen > .carousel, .fs-wrap.fs-two:fullscreen > .playbar { max-width: calc(var(--avail) * 2.37); }
 
@@ -328,14 +314,10 @@ details.table-view summary { cursor: pointer; color: var(--accent); }
 .yt-wrap { position: relative; aspect-ratio: 3 / 2; border-radius: var(--radius); overflow: hidden; background: #000; }
 .yt-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
-/* ---- physics: the grid clip is drawn onto a canvas so that any method can take the large left view (assets/main.js) ---- */
-.sim-grid { aspect-ratio: 3 / 1; }
-.sim-grid .sim-src { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
-.sim-grid .sim-canvas { position: relative; display: block; width: 100%; height: 100%; cursor: pointer; }
-.sim-pick { position: absolute; inset: 0; pointer-events: none; }
-.sim-pick button { position: absolute; width: 25%; height: 50%; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: zoom-in; }
-.sim-pick button:hover, .sim-pick button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-.cut-labels span { transition: none; }
+/* ---- physics: the clips are drawn onto two canvases (assets/main.js) ---- */
+.sim-src { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.sim-cell { position: relative; border-radius: var(--radius); overflow: hidden; aspect-ratio: 3 / 2; background: #fff; cursor: pointer; }
+.sim-cell canvas { display: block; width: 100%; height: 100%; }
 
 /* ---- photo vs. render: which method is on the right ---- */
 

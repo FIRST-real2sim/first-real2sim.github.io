@@ -6,7 +6,7 @@
 <!-- not announced yet: remove this line when the page goes public -->
 <meta name="robots" content="noindex, nofollow">
 <title>FIRST: Faithful, Interactive, Realistic, Simulation-ready Twins</title>
-<link rel="stylesheet" href="assets/style.css?v=1230n">
+<link rel="stylesheet" href="assets/style.css?v=1231a">
 </head>
 <body>
 
@@ -152,7 +152,7 @@
 
 <section id="compare">
   <h2><span class="num">4</span>Real photos vs. our renders</h2>
-  <p>Each clip follows a part of the capture trajectory. In every view the left side is the real photo and the right side is a reconstructed scene rendered in Isaac Sim from the same camera: ours (large) and the four baselines. Drag the divider in any view; all five move together. Select one of the small views to show it large.</p>
+  <p>Each clip follows a part of the capture trajectory. In both views the left side is the real photo and the right side is a reconstructed scene rendered in Isaac Sim from the same camera: ours in the first view, a baseline in the second. Drag the divider in either view; both move together. The buttons above the second view choose the baseline.</p>
   <div class="tabs" role="tablist" data-compare-tabs>
     <button role="tab" class="tab is-active" data-src="assets/video/compare_2a1.mp4">ScanNet++ 2a1b555966</button>
     <button role="tab" class="tab" data-src="assets/video/compare_216.mp4">ScanNet++ 216b9e55e8</button>
@@ -161,13 +161,11 @@
     <button role="tab" class="tab" data-src="assets/video/compare_99e.mp4">ScanNet++ 99eae0b1f8</button>
   </div>
   <figure>
-    <div class="fs-wrap fs-31">
-    <div class="compare compare-grid" data-compare>
-      <div class="cmp-cell big" data-m=""><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Real photo</span><span class="tag tag-right is-ours">Ours</span><div class="missing" hidden>Not included yet.</div></div>
-      <div class="cmp-cell" data-m="astra"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">Astra</span><div class="missing" hidden>Not included yet.</div></div>
-      <div class="cmp-cell" data-m="holoscene"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">HoloScene</span><div class="missing" hidden>Not included yet.</div></div>
-      <div class="cmp-cell" data-m="simrecon"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">SimRecon</span><div class="missing" hidden>Not included yet.</div></div>
-      <div class="cmp-cell" data-m="decomvoxel"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Photo</span><span class="tag tag-right">DecomVoxel</span><div class="missing" hidden>Not included yet.</div></div>
+    <div class="fs-wrap fs-pair">
+    <div class="pair" data-compare>
+      <div class="pair-pick"><span>Compare with</span><div class="seg" role="group" aria-label="Baseline shown on the right" data-cmp-pick><button type="button" data-m="astra" aria-pressed="true" class="is-active">Astra</button><button type="button" data-m="holoscene" aria-pressed="false">HoloScene</button><button type="button" data-m="simrecon" aria-pressed="false">SimRecon</button><button type="button" data-m="decomvoxel" aria-pressed="false">DecomVoxel</button></div></div>
+      <div class="compare cmp-cell pair-a"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Real photo</span><span class="tag tag-right is-ours">Ours</span><div class="missing" hidden></div></div>
+      <div class="compare cmp-cell pair-b"><canvas width="960" height="640"></canvas><div class="divider"><span class="handle" aria-hidden="true"></span></div><span class="tag tag-left">Real photo</span><span class="tag tag-right">Astra</span><div class="missing" hidden></div></div>
     </div>
     <div class="playbar" data-cmp-bar>
       <button class="pb-btn" type="button" data-cmp-toggle aria-label="Pause">❚❚</button>
@@ -192,19 +190,12 @@
     <button role="tab" class="tab" data-src="assets/video/sim_506_w04e01.mp4">Seasoned Place 2</button>
   </div>
   <figure>
-    <div class="fs-wrap fs-31">
-    <div class="grid-video sim-grid">
-      <video class="media sim-src" src="assets/video/sim_2a1.mp4" loop muted autoplay playsinline preload="metadata" data-sim></video>
-      <canvas class="media sim-canvas" width="1920" height="640" data-sim-canvas aria-label="Simulation of our reconstruction (large, left) and of four baselines (small, right); select a small one to show it large"></canvas>
-      <div class="cut-labels" aria-hidden="true" data-sim-labels>
-        <span class="ours" style="left:0;top:0">Ours</span>
-        <span style="left:50%;top:0">Astra</span><span style="left:75%;top:0">HoloScene</span>
-        <span style="left:50%;top:50%">SimRecon</span><span style="left:75%;top:50%">DecomVoxel</span>
-      </div>
-      <div class="sim-pick" data-sim-pick>
-        <button type="button" style="left:50%;top:0" aria-label="Show Astra large"></button><button type="button" style="left:75%;top:0" aria-label="Show HoloScene large"></button>
-        <button type="button" style="left:50%;top:50%" aria-label="Show SimRecon large"></button><button type="button" style="left:75%;top:50%" aria-label="Show DecomVoxel large"></button>
-      </div>
+    <div class="fs-wrap fs-pair">
+    <div class="pair">
+      <div class="pair-pick"><span>Compare with</span><div class="seg" role="group" aria-label="Baseline shown on the right" data-sim-pick><button type="button" data-m="astra" aria-pressed="true" class="is-active">Astra</button><button type="button" data-m="holoscene" aria-pressed="false">HoloScene</button><button type="button" data-m="simrecon" aria-pressed="false">SimRecon</button><button type="button" data-m="decomvoxel" aria-pressed="false">DecomVoxel</button></div></div>
+      <video class="sim-src" src="assets/video/sim_2a1.mp4" loop muted autoplay playsinline preload="metadata" data-sim></video>
+      <div class="sim-cell pair-a"><canvas width="960" height="640" data-sim-ours aria-label="Simulation of our reconstruction"></canvas><span class="tag tag-left is-ours">Ours</span></div>
+      <div class="sim-cell pair-b"><canvas width="960" height="640" data-sim-base aria-label="Simulation of the chosen baseline"></canvas><span class="tag tag-left" data-sim-name>Astra</span></div>
     </div>
     <div class="playbar" data-sim-bar>
       <button class="pb-btn" type="button" data-sim-toggle aria-label="Pause">❚❚</button>
@@ -213,7 +204,7 @@
       <button class="pb-btn" type="button" data-pb-full aria-label="Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     </div>
-    <figcaption>Each scene is seen from above, with the walls that face the camera removed. Select one of the small views to show it large.</figcaption>
+    <figcaption>Each scene is seen from above, with the walls that face the camera removed. The buttons above the second view choose the baseline.</figcaption>
   </figure>
 </section>
 
@@ -350,12 +341,12 @@
 
 </main>
 
-<script src="assets/charts_data.js?v=1230n"></script>
-<script src="assets/charts.js?v=1230n"></script>
+<script src="assets/charts_data.js?v=1231a"></script>
+<script src="assets/charts.js?v=1231a"></script>
 <script src="assets/viewer/viewer.js"></script>
-<script src="assets/hero95d/overlay.js?v=1230n"></script>
-<script src="assets/hero95d/overlay_p.js?v=1230n"></script>
-<script src="assets/hero95.js?v=1230n"></script>
-<script src="assets/main.js?v=1230n"></script>
+<script src="assets/hero95d/overlay.js?v=1231a"></script>
+<script src="assets/hero95d/overlay_p.js?v=1231a"></script>
+<script src="assets/hero95.js?v=1231a"></script>
+<script src="assets/main.js?v=1231a"></script>
 </body>
 </html>

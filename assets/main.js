@@ -70,40 +70,48 @@
     update();
   })();
 
-  // ---------- 2. real photo vs. render, five views at once (one large, four small; Ours large at first) ----------
+  // ---------- buttons that choose the baseline on the right (sections 4 and 5) ----------
+  function choose(group, fn) {
+    var bs = Array.prototype.slice.call(group.querySelectorAll("button"));
+    bs.forEach(function (b) {
+      b.addEventListener("click", function () {
+        bs.forEach(function (x) { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        fn(b.getAttribute("data-m"), b.textContent);
+      });
+    });
+  }
+
+  // ---------- 4. real photo vs. render: ours on the left, the chosen baseline on the right ----------
   // each clip holds the real photo (left half) and a render (right half) from the same cameras: compare_<scene>.mp4 for ours, compare_<scene>_<method>.mp4 for a baseline.
-  // one divider position for all views (drag in any view); a click on a small view swaps it with the large one; all clips follow the time of ours.
+  // one divider position for both views (drag in either); the baseline clip follows the time of ours and is downloaded when it is chosen.
   (function () {
     var box = document.querySelector("[data-compare]");
     if (!box) return;
     var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-compare-tabs] .tab"));
     var bar = document.querySelector("[data-cmp-bar]"), tog = bar.querySelector("[data-cmp-toggle]"), track = bar.querySelector("[data-cmp-track]"),
         fill = bar.querySelector("[data-cmp-fill]"), knob = bar.querySelector("[data-cmp-knob]"), tOut = bar.querySelector("[data-cmp-time]"), dOut = bar.querySelector("[data-cmp-dur]");
-    var METH = [["", "Ours"], ["astra", "Astra"], ["holoscene", "HoloScene"], ["simrecon", "SimRecon"], ["decomvoxel", "DecomVoxel"]];
     var cells = Array.prototype.slice.call(box.querySelectorAll(".cmp-cell")).map(function (el) {
       var cv = el.querySelector("canvas");
-      return { el: el, cv: cv, ctx: cv.getContext("2d"), div: el.querySelector(".divider"), miss: el.querySelector(".missing"),
-               tl: el.querySelector(".tag-left"), tr: el.querySelector(".tag-right"), k: 0, v: null };
+      return { el: el, cv: cv, ctx: cv.getContext("2d"), div: el.querySelector(".divider"), miss: el.querySelector(".missing"), tr: el.querySelector(".tag-right"), v: null };
     });
-    var split = 0.5, cache = {}, paused = false, onscreen = true, base = null, order = [0, 1, 2, 3, 4];   // order[cell] = method index
+    var split = 0.5, cache = {}, paused = false, onscreen = true, base = null, method = "astra", mname = "Astra";
     function make(src) {
       var v = document.createElement("video");
       v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
       v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
       v.style.cssText = "position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0";
-      v.addEventListener("error", function () { v._failed = true; show(); });
+      ["error", "loadeddata", "canplay", "seeked"].forEach(function (ev) { v.addEventListener(ev, function () { v._failed = ev === "error"; show(); }); });
       v.src = src;
       box.appendChild(v);
       return v;
     }
-    function lead() { var c = cells.filter(function (c) { return c.k === 0; })[0]; return c && c.v; }
-    function show() {
-      cells.forEach(function (c, i) {
-        var bad = !c.v || !!c.v._failed;
-        c.miss.hidden = !bad; c.div.style.display = bad ? "none" : "";
-        c.tl.textContent = i === 0 ? "Real photo" : "Photo";
-        c.tr.textContent = METH[c.k][1]; c.tr.classList.toggle("is-ours", c.k === 0);
-        c.el.setAttribute("aria-label", METH[c.k][1] + (i ? " (select to show it large)" : ""));
+    function lead() { return cells[0].v; }
+    function show() {                                    // a view whose clip is not there yet says so instead of keeping the previous picture
+      cells[1].tr.textContent = mname;
+      cells.forEach(function (c) {
+        var bad = !c.v || c.v._failed, wait = !bad && c.v.readyState < 2;
+        c.miss.textContent = bad ? "Not available." : "Loading…";
+        c.miss.hidden = !bad && !wait; c.div.style.display = bad || wait ? "none" : "";
       });
     }
     function sync() {
@@ -114,21 +122,20 @@
     }
     if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { onscreen = es[es.length - 1].isIntersecting; sync(); }, { threshold: 0.15 }).observe(box);
     function assign() {
-      cells.forEach(function (c, i) {
-        c.k = order[i];
-        var m = METH[c.k][0], src = m ? base.replace(/\.mp4$/, "_" + m + ".mp4") : base;
-        c.v = cache[src] || (cache[src] = make(src));
+      [base, base.replace(/\.mp4$/, "_" + method + ".mp4")].forEach(function (src, i) {
+        var c = cells[i], v = cache[src] || (cache[src] = make(src));
+        if (c.v && c.v !== v) c.v.pause();
+        c.v = v;
       });
       show(); sync();
     }
     function select(tab) {
       tabs.forEach(function (t) { t.classList.toggle("is-active", t === tab); t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
-      cells.forEach(function (c) { if (c.v) c.v.pause(); });
-      base = tab.getAttribute("data-src"); order = [0, 1, 2, 3, 4];
+      base = tab.getAttribute("data-src");
       assign();
       cells.forEach(function (c) { if (c.v.readyState >= 1) c.v.currentTime = 0; });
     }
-    function enlarge(i) { var t = order[0]; order[0] = order[i]; order[i] = t; assign(); }
+    choose(document.querySelector("[data-cmp-pick]"), function (m, name) { method = m; mname = name; if (base) assign(); });
     function paint() {
       requestAnimationFrame(paint);
       var L = lead(), ok = L && !L._failed && L.readyState >= 2;
@@ -150,7 +157,7 @@
       }
       var pz = paused; if (tog._p !== pz) { tog._p = pz; tog.textContent = pz ? "▶" : "❚❚"; tog.setAttribute("aria-label", pz ? "Play" : "Pause"); }
     }
-    // divider: drag in any view; a press without a drag on a small view enlarges it
+    // divider: press or drag in either view
     function setSplit(e, el) {
       var r = el.getBoundingClientRect();
       split = Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width));
@@ -158,21 +165,12 @@
     }
     var press = null;
     box.addEventListener("pointerdown", function (e) {
-      var el = e.target.closest && e.target.closest(".cmp-cell");
-      if (!el) return;
-      var i = cells.map(function (c) { return c.el; }).indexOf(el);
-      press = { i: i, el: el, x: e.clientX, y: e.clientY, moved: i === 0 };
-      box.setPointerCapture(e.pointerId);
-      if (i === 0) setSplit(e, el);
+      press = (e.target.closest && e.target.closest(".cmp-cell")) || null;
+      if (press) { box.setPointerCapture(e.pointerId); setSplit(e, press); }
     });
-    box.addEventListener("pointermove", function (e) {
-      if (!press) return;
-      if (!press.moved && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 5) press.moved = true;
-      if (press.moved) setSplit(e, press.el);
-    });
-    box.addEventListener("pointerup", function () { if (press && !press.moved && press.i > 0) enlarge(press.i); press = null; });
-    box.addEventListener("pointercancel", function () { press = null; });
-    // playback bar: play / pause, seek (all clips follow ours)
+    box.addEventListener("pointermove", function (e) { if (press) setSplit(e, press); });
+    ["pointerup", "pointercancel"].forEach(function (ev) { box.addEventListener(ev, function () { press = null; }); });
+    // playback bar: play / pause, seek (the baseline follows ours)
     function setPaused(p) {
       paused = p;
       if (!p) { var L = lead(); cells.forEach(function (c) { if (c.v && L && c.v !== L && L.readyState >= 1) c.v.currentTime = L.currentTime; }); }
@@ -198,11 +196,11 @@
       cells.forEach(function (c) { if (c.v && c.v.readyState >= 1) c.v.currentTime = t; });
     });
     tabs.forEach(function (t) { t.addEventListener("click", function () { select(t); }); });
-    whenNear(box, function () { if (!base) select(tabs[0]); });   // the five clips are downloaded only near this section (a tab click loads at once)
+    whenNear(box, function () { if (!base) select(tabs[0]); });   // the clips are downloaded only near this section (a tab click loads at once)
     paint();
   })();
 
-  // ---------- 3. physics: simulated time next to the grid video ----------
+  // ---------- 5. physics: ours on the left, the chosen baseline on the right ----------
   (function () {
     var v = document.querySelector("[data-sim]"), out = document.querySelector("[data-simtime]");
     if (!v) return;
@@ -216,7 +214,7 @@
       t.addEventListener("click", function () {
         tabs.forEach(function (x) { x.classList.toggle("is-active", x === t); x.setAttribute("aria-selected", x === t ? "true" : "false"); });
         v.src = t.getAttribute("data-src");
-        if (v._pick) v._pick("ours");
+        if (v._pick) v._pick();
         v._userPaused = false;
         v.load();
         var p = v.play(); if (p && p.catch) p.catch(function () {});
@@ -226,56 +224,37 @@
     var track = document.querySelector("[data-sim-track]"), fill = document.querySelector("[data-sim-fill]"), knob = document.querySelector("[data-sim-knob]"), tog = document.querySelector("[data-sim-toggle]");
     function toggle() { if (v.paused) { v._userPaused = false; var p = v.play(); if (p && p.catch) p.catch(function () {}); } else { v._userPaused = true; v.pause(); } }
     if (tog) tog.addEventListener("click", toggle);
-    v.addEventListener("click", toggle);
-
-    // canvas: the clip holds Ours (left, 960 x 640) and four baselines (right, 2 x 2 at 480 x 320). Selecting a small view swaps it with Ours:
-    // the selected baseline is then drawn large from its own full-resolution clip (sim_<scene>_<method>.mp4, kept in step with the grid clip), Ours small in its place.
-    var cv = document.querySelector("[data-sim-canvas]"), labels = document.querySelector("[data-sim-labels]"), pickBox = document.querySelector("[data-sim-pick]");
-    if (cv && cv.getContext) {
-      var ctx = cv.getContext("2d"), METH = [["astra", "Astra"], ["holoscene", "HoloScene"], ["simrecon", "SimRecon"], ["decomvoxel", "DecomVoxel"]];
-      var SLOT = [[960, 0], [1440, 0], [960, 320], [1440, 320]], LAB = [["50%", "0"], ["75%", "0"], ["50%", "50%"], ["75%", "50%"]];
-      var sel = -1, solo = document.createElement("video");
-      solo.muted = true; solo.loop = true; solo.playsInline = true; solo.preload = "auto"; solo.setAttribute("playsinline", ""); solo.setAttribute("muted", "");
-      function base() { return v.getAttribute("src").replace(/\.mp4$/, ""); }
-      function labelsNow() {
-        var sp = labels ? labels.querySelectorAll("span") : [];
-        if (sp.length !== 5) return;
-        sp[0].textContent = sel < 0 ? "Ours" : METH[sel][1]; sp[0].className = sel < 0 ? "ours" : "";
-        for (var i = 0; i < 4; i++) { sp[i + 1].textContent = i === sel ? "Ours" : METH[i][1]; sp[i + 1].className = i === sel ? "ours" : ""; }
-        if (pickBox) Array.prototype.forEach.call(pickBox.querySelectorAll("button"), function (b, i) { b.setAttribute("aria-label", "Show " + (i === sel ? "Ours" : METH[i][1]) + " large"); });
-      }
-      function follow() {                               // the large baseline clip follows the grid clip: same time, same play / pause
-        if (sel < 0) return;
-        if (Math.abs(solo.currentTime - v.currentTime) > 0.08) { try { solo.currentTime = v.currentTime; } catch (e) {} }
-        if (v.paused && !solo.paused) solo.pause();
-        if (!v.paused && solo.paused) { var q = solo.play(); if (q && q.catch) q.catch(function () {}); }
-      }
-      v._pick = function (m) {
-        sel = m === "ours" ? -1 : METH.map(function (x) { return x[0]; }).indexOf(m);
-        if (sel >= 0) { solo.src = base() + "_" + METH[sel][0] + ".mp4"; solo.load(); try { solo.currentTime = v.currentTime; } catch (e) {} follow(); }
-        else { solo.pause(); solo.removeAttribute("src"); solo.load(); }
-        labelsNow();
-      };
-      if (pickBox) Array.prototype.forEach.call(pickBox.querySelectorAll("button"), function (b, i) { b.addEventListener("click", function () { v._pick(i === sel ? "ours" : METH[i][0]); }); });
-      cv.addEventListener("click", function (e) { var r = cv.getBoundingClientRect(); if (e.clientX - r.left < r.width / 2) toggle(); });
-      ["play", "pause", "seeked"].forEach(function (ev) { v.addEventListener(ev, follow); });
-      (function draw() {
-        requestAnimationFrame(draw);
-        if (v.readyState < 2) return;
-        var t = v.currentTime;
-        if (t === draw._t && sel === draw._s && (sel < 0 || solo.currentTime === draw._u)) return;
-        draw._t = t; draw._s = sel; draw._u = solo.currentTime;
-        if (sel >= 0 && solo.readyState >= 2) ctx.drawImage(solo, 0, 0, 960, 640);
-        else if (sel >= 0) ctx.drawImage(v, SLOT[sel][0], SLOT[sel][1], 480, 320, 0, 0, 960, 640);   // until the full-resolution clip is there
-        else ctx.drawImage(v, 0, 0, 960, 640, 0, 0, 960, 640);
-        for (var i = 0; i < 4; i++) {
-          if (i === sel) ctx.drawImage(v, 0, 0, 960, 640, SLOT[i][0], SLOT[i][1], 480, 320);
-          else ctx.drawImage(v, SLOT[i][0], SLOT[i][1], 480, 320, SLOT[i][0], SLOT[i][1], 480, 320);
-        }
-        if (sel >= 0 && Math.abs(solo.currentTime - t) > 0.25) follow();
-      })();
-      labelsNow();
+    // the scene clip holds Ours (left, 960 x 640) and small versions of the four baselines (right, 2 x 2 at 480 x 320). The chosen baseline has
+    // its own full-resolution clip (sim_<scene>_<method>.mp4), kept in step with the scene clip; its small version is shown until that clip is there.
+    var ours = document.querySelector("[data-sim-ours]"), theirs = document.querySelector("[data-sim-base]"), nameTag = document.querySelector("[data-sim-name]");
+    var ca = ours.getContext("2d"), cb = theirs.getContext("2d"), SLOT = { astra: [960, 0], holoscene: [1440, 0], simrecon: [960, 320], decomvoxel: [1440, 320] };
+    var method = "astra", near = false, solo = document.createElement("video");
+    solo.muted = true; solo.loop = true; solo.playsInline = true; solo.preload = "auto"; solo.setAttribute("playsinline", ""); solo.setAttribute("muted", "");
+    function follow() {                                  // the baseline clip follows the scene clip: same time, same play / pause
+      if (!near) return;
+      if (Math.abs(solo.currentTime - v.currentTime) > 0.08) { try { solo.currentTime = v.currentTime; } catch (e) {} }
+      if (v.paused && !solo.paused) solo.pause();
+      if (!v.paused && solo.paused) { var q = solo.play(); if (q && q.catch) q.catch(function () {}); }
     }
+    v._pick = function () {                              // load the baseline clip of the scene and the method chosen now
+      if (!near) return;
+      solo.src = v.getAttribute("src").replace(/\.mp4$/, "_" + method + ".mp4"); solo.load(); follow();
+    };
+    choose(document.querySelector("[data-sim-pick]"), function (m, name) { method = m; nameTag.textContent = name; v._pick(); });
+    [ours, theirs].forEach(function (c) { c.parentNode.addEventListener("click", toggle); });
+    ["play", "pause", "seeked"].forEach(function (ev) { v.addEventListener(ev, follow); });
+    whenNear(ours, function () { near = true; v._pick(); });
+    (function draw() {
+      requestAnimationFrame(draw);
+      if (v.readyState < 2) return;
+      var t = v.currentTime, full = solo.readyState >= 2, key = [t, method, full, full ? solo.currentTime : 0].join();
+      if (key === draw._k) return;
+      draw._k = key;
+      ca.drawImage(v, 0, 0, 960, 640, 0, 0, 960, 640);
+      if (full) cb.drawImage(solo, 0, 0, 960, 640);
+      else cb.drawImage(v, SLOT[method][0], SLOT[method][1], 480, 320, 0, 0, 960, 640);
+      if (Math.abs(solo.currentTime - t) > 0.25) follow();
+    })();
     function seek(e) {
       var r = track.getBoundingClientRect(), d = v.duration;
       if (!(d > 0)) return;
